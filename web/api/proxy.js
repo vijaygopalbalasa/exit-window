@@ -1,5 +1,6 @@
 // Public entry point for the app: forwards /v1/* to the Worker. The Worker is the only place a CoinGecko key exists.
 // It trusts x-client-ip only when this function proves itself with the shared secret.
+const { forwardHeaders } = require("./_ip.js");
 const ALLOWED_METHODS = new Set(["GET", "POST", "DELETE"]);
 
 async function readBody(req) {
@@ -18,12 +19,7 @@ module.exports = async (req, res) => {
     res.statusCode = 400;
     return res.end(JSON.stringify({ error: "bad_path" }));
   }
-  const headers = {
-    "x-exit-proxy-secret": process.env.PROXY_SECRET || "",
-    "x-client-ip": String(req.headers["x-vercel-forwarded-for"] || req.headers["x-real-ip"] || req.headers["x-forwarded-for"] || req.socket.remoteAddress || "").split(",")[0].trim(),
-  };
-  if (req.headers["content-type"]) headers["content-type"] = req.headers["content-type"];
-  if (req.headers.authorization) headers.authorization = req.headers.authorization;
+  const headers = forwardHeaders(req.headers, process.env.PROXY_SECRET || "");
   const init = { method: req.method, headers };
   if (req.method === "POST") init.body = await readBody(req);
   try {

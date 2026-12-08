@@ -12,11 +12,15 @@ export function d1Store(db, nowFn = Date.now) {
       await db.prepare("INSERT INTO devices (address, fcm_token, updated_at) VALUES (?, ?, ?) ON CONFLICT(address) DO UPDATE SET fcm_token = excluded.fcm_token, updated_at = excluded.updated_at").bind(address, fcmToken, now).run();
     },
     async getDevice(address) {
-      const r = await db.prepare("SELECT address, fcm_token, sgt, sgt_checked_at FROM devices WHERE address = ?").bind(address).first();
-      return r ? { address: r.address, fcmToken: r.fcm_token, sgt: r.sgt, sgtCheckedAt: r.sgt_checked_at } : null;
+      const r = await db.prepare("SELECT address, fcm_token FROM devices WHERE address = ?").bind(address).first();
+      return r ? { address: r.address, fcmToken: r.fcm_token } : null;
+    },
+    async getSgt(address) {
+      const r = await db.prepare("SELECT sgt, checked_at FROM sgt_cache WHERE address = ?").bind(address).first();
+      return r ? { sgt: r.sgt === null ? null : r.sgt === 1, checkedAt: r.checked_at } : null;
     },
     async setSgt(address, sgt, ts) {
-      await db.prepare("UPDATE devices SET sgt = ?, sgt_checked_at = ? WHERE address = ?").bind(sgt ? 1 : 0, ts, address).run();
+      await db.prepare("INSERT INTO sgt_cache (address, sgt, checked_at) VALUES (?, ?, ?) ON CONFLICT(address) DO UPDATE SET sgt = excluded.sgt, checked_at = excluded.checked_at").bind(address, sgt === null ? null : sgt ? 1 : 0, ts).run();
     },
     async addWatch(address, mint, pool, label) {
       await db.prepare("INSERT INTO watches (address, mint, pool, label, created_at) VALUES (?, ?, ?, ?, ?) ON CONFLICT(address, mint) DO UPDATE SET pool = excluded.pool, label = excluded.label").bind(address, mint, pool, label, nowFn()).run();
@@ -33,7 +37,7 @@ export function d1Store(db, nowFn = Date.now) {
       return r ? r.n : 0;
     },
     async watchedPools() {
-      const r = await db.prepare("SELECT w.pool AS pool, w.mint AS mint, d.address AS address, d.fcm_token AS token, d.sgt AS sgt FROM watches w JOIN devices d ON d.address = w.address").all();
+      const r = await db.prepare("SELECT w.pool AS pool, w.mint AS mint, d.address AS address, d.fcm_token AS token, COALESCE(c.sgt, 0) AS sgt FROM watches w JOIN devices d ON d.address = w.address LEFT JOIN sgt_cache c ON c.address = w.address").all();
       const m = new Map();
       for (const row of r.results) {
         const key = row.pool;

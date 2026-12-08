@@ -5,6 +5,7 @@ import { b58decode, b58encode } from "./siws.js";
 
 export const SGT_GROUP = "GT22s89nU4iWFkNXj1Bw6uYhJJWDRPpShHt4Bk8f99Te";
 export const TOKEN_2022 = "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb";
+const MAX_MINTS = 200; // a wallet with more Token-2022 holdings than this is read only up to the cap
 const DEFAULT_RPC = "https://api.mainnet-beta.solana.com";
 
 export function decodeSgtMint(data) {
@@ -43,7 +44,7 @@ async function call(fetchFn, rpcUrl, method, params) {
 export async function hasSgt({ address, fetchFn = fetch, rpcUrl = DEFAULT_RPC }) {
   try {
     const accts = await call(fetchFn, rpcUrl, "getTokenAccountsByOwner", [address, { programId: TOKEN_2022 }, { encoding: "jsonParsed", commitment: "confirmed" }]);
-    const mints = [...new Set(accts.value.filter((a) => a.account.data.parsed.info.tokenAmount.amount !== "0").map((a) => a.account.data.parsed.info.mint))];
+    const mints = [...new Set(accts.value.filter((a) => a.account.data.parsed.info.tokenAmount.amount !== "0").map((a) => a.account.data.parsed.info.mint))].slice(0, MAX_MINTS);
     for (let i = 0; i < mints.length; i += 100) {
       const batch = mints.slice(i, i + 100);
       const res = await call(fetchFn, rpcUrl, "getMultipleAccounts", [batch, { encoding: "base64", commitment: "confirmed" }]);

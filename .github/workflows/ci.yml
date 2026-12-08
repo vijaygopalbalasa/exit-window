@@ -17,6 +17,7 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - run: cd worker && node --test
+      - run: cd web && node --test
   app-typecheck:
     runs-on: ubuntu-latest
     steps:

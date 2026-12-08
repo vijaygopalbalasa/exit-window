@@ -434,3 +434,52 @@ test("without an SGT the cap stays at 20, and an unreadable chain never grants t
   const r2 = await register(ctx2);
   assert.equal((await json(await ctx2.app(req("/v1/me", { headers: { authorization: "Bearer " + r2.body.session } })))).sgt, false);
 });
+
+test("the SGT answer lives in its own cache, even for a wallet with no device row", async () => {
+  const ctx = mk({ sgtCheck: async () => true });
+  const { body } = await register(ctx);
+  ctx.store.devices.delete(body.address);
+  const h = { authorization: "Bearer " + body.session };
+  assert.equal((await json(await ctx.app(req("/v1/me", { headers: h })))).sgt, true);
+  assert.deepEqual(ctx.store.sgtCache.get(body.address).sgt, true);
+});
+
+test("a failed SGT lookup is remembered for 10 minutes, then retried; it never grants the perk meanwhile", async () => {
+  let checks = 0;
+  let t = NOW;
+  const ctx = mk({ now: () => t, sgtCheck: async () => { checks++; return null; } });
+  const { body } = await register(ctx);
+  const h = { authorization: "Bearer " + body.session };
+  assert.equal((await json(await ctx.app(req("/v1/me", { headers: h })))).sgt, false);
+  t += 9 * 60_000;
+  await ctx.app(req("/v1/me", { headers: h }));
+  assert.equal(checks, 1);
+  t += 2 * 60_000;
+  await ctx.app(req("/v1/me", { headers: h }));
+  assert.equal(checks, 2);
+});
+
+test("a known holder keeps the perk through a failed re-check, which is retried in 10 minutes", async () => {
+  let t = NOW;
+  let answer = true;
+  const ctx = mk({ now: () => t, sgtCheck: async () => answer });
+  const { body } = await register(ctx);
+  const h = { authorization: "Bearer " + body.session };
+  await ctx.app(req("/v1/me", { headers: h }));
+  answer = null;
+  t += 25 * 3_600_000;
+  assert.equal((await json(await ctx.app(req("/v1/me", { headers: h })))).sgt, true);
+  answer = false;
+  t += 11 * 60_000;
+  assert.equal((await json(await ctx.app(req("/v1/me", { headers: h })))).sgt, false);
+});
+
+test("/v1/me is rate limited like the other routes and needs a session", async () => {
+  const ctx = mk({ sgtCheck: async () => false });
+  assert.equal((await ctx.app(req("/v1/me"))).status, 401);
+  const { body } = await register(ctx);
+  const h = { authorization: "Bearer " + body.session, "cf-connecting-ip": "5.5.5.5" };
+  let last = 200;
+  for (let i = 0; i < 40; i++) last = (await ctx.app(req("/v1/me", { headers: h }))).status;
+  assert.equal(last, 429);
+});

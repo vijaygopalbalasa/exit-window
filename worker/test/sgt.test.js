@@ -58,3 +58,10 @@ test("an RPC failure reports unknown (null), never a false answer", async () => 
   assert.equal(await hasSgt({ address: ADDR, fetchFn: async () => { throw new Error("net"); } }), null);
   assert.equal(await hasSgt({ address: ADDR, fetchFn: async () => ({ ok: false, json: async () => ({}) }) }), null);
 });
+
+test("a wallet with a huge number of Token-2022 accounts is checked up to a cap, not without limit", async () => {
+  const held = Array.from({ length: 1000 }, (_, i) => "M" + i);
+  const r = rpc({ held, mints: {} });
+  assert.equal(await hasSgt({ address: ADDR, fetchFn: r.fetchFn }), false);
+  assert.ok(r.calls.filter((c) => c === "getMultipleAccounts").length <= 2);
+});

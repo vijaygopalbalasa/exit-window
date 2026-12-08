@@ -1,3 +1,4 @@
+import { safeEqual } from "./safe-equal.js";
 import { verifySiws, b58decode } from "./siws.js";
 import { signSession, verifySession } from "./session.js";
 import { parseInfo } from "./normalize.js";
@@ -9,6 +10,7 @@ const SESSION_TTL_MS = 30 * 24 * 3_600_000;
 const MAX_WATCHES = 20;
 const MAX_WATCHES_SGT = 50; // Seeker Genesis Token holders
 const SGT_TTL_MS = 24 * 3_600_000;
+const SGT_RETRY_MS = 10 * 60_000;
 const VERDICT_TTL_MS = 60_000;
 const NEGATIVE_TTL_MS = 10 * 60_000;
 const IP_DAILY_CAP = 150; // upstream verdict lookups per IP per UTC day (cache hits are free)
@@ -69,10 +71,16 @@ export function createApp({ store, cg, push, siwsDomain, secret, now = Date.now,
 
   // Seeker Genesis Token holder? Read on the server (the app cannot claim it), cached a day. Unknown never grants the perk.
   async function isSgt(address) {
-    const d = await store.getDevice(address);
-    if (d && d.sgtCheckedAt && now() - d.sgtCheckedAt < SGT_TTL_MS) return !!d.sgt;
+    const c = await store.getSgt(address);
+    const ttl = c && c.sgt === null ? SGT_RETRY_MS : SGT_TTL_MS;
+    if (c && now() - c.checkedAt < ttl) return c.sgt === true;
     const v = await sgtCheck(address);
-    if (v === null || v === undefined) return !!(d && d.sgt);
+    if (v === null || v === undefined) {
+      // A failed lookup is remembered briefly. A known holder keeps the perk meanwhile, and is re-checked soon.
+      const keep = !!(c && c.sgt === true);
+      await store.setSgt(address, keep ? true : null, keep ? now() - SGT_TTL_MS + SGT_RETRY_MS : now());
+      return keep;
+    }
     await store.setSgt(address, v, now());
     return v;
   }
@@ -105,7 +113,7 @@ export function createApp({ store, cg, push, siwsDomain, secret, now = Date.now,
   // only when the request proves it came through the proxy with the shared secret.
   function clientIp(request) {
     const h = request.headers;
-    if (proxySecret && h.get("x-exit-proxy-secret") === proxySecret && h.get("x-client-ip")) return h.get("x-client-ip").slice(0, 64);
+    if (proxySecret && safeEqual(h.get("x-exit-proxy-secret"), proxySecret) && h.get("x-client-ip")) return h.get("x-client-ip").slice(0, 64);
     return h.get("cf-connecting-ip") || "unknown";
   }
 
@@ -229,6 +237,7 @@ export function createApp({ store, cg, push, siwsDomain, secret, now = Date.now,
       if (needs && !sess) return j(401, { error: "unauthorized" });
 
       if (path === "/v1/me" && method === "GET") {
+        if (limited(clientIp(request))) return j(429, { error: "rate_limited" });
         const sgt = await isSgt(sess.address);
         return j(200, { sgt, maxWatches: sgt ? MAX_WATCHES_SGT : MAX_WATCHES, fastChecks: sgt });
       }
