@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# Builds a release APK for arm64 devices and the x86_64 emulator-free default, then removes bulky intermediates.
+# Builds one release APK for real devices (arm64) and x86_64 emulators, then removes bulky intermediates.
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 export ANDROID_HOME="${ANDROID_HOME:-$HOME/Library/Android/sdk}"
 cd "$ROOT/app"
 npx expo prebuild -p android --no-install
 cd android
-./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a
+./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a,x86_64
 mkdir -p "$ROOT/dist"
 cp app/build/outputs/apk/release/app-release.apk "$ROOT/dist/${1:-lookout-dev.apk}"
 rm -rf app/build/intermediates app/build/tmp app/.cxx .gradle

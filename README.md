@@ -1,0 +1,70 @@
+# Exit Window
+
+Share any Solana token to Exit Window and get a plain verdict in about five seconds. If you hold the token, your phone warns you on leading signals while you can still get out.
+
+Native Android app for Solana Mobile Seeker (Expo / React Native). Built for the Long Tail hackathon, Seeker Mobile Apps track. Data by Coingecko API.
+
+## What it does
+
+1. **Check a token.** Share a token from X, Telegram, Phantom or Jupiter to Exit Window through the Android share sheet, or paste an address. A card answers in plain words: can more be minted, can wallets be frozen, honeypot flag, how much the top 10 wallets hold, how old the main pool is, how much liquidity it has, the share of sells in the last hour, and CoinGecko's GT Score. Anything CoinGecko cannot tell us says "no result" instead of passing.
+2. **Watch it.** Connect any wallet (an empty one works) with Mobile Wallet Adapter and sign in with Solana. Watch any token. A watcher polls about once a minute and sends a push alert on liquidity leaving a pool, big holders selling, or a sell-pressure spike. These are early warnings, not instant ones.
+3. **Try it without waiting for a rug.** The first screen has three examples (an established token, a thin one, and the newest token CoinGecko lists right now) and a "Send test alert" button so you see a real push in your own session.
+
+Established tokens are judged in context: a stablecoin issuer that can freeze wallets by design is explained, not flagged red. A token with almost no liquidity and a young pool is flagged red.
+
+## Install and try it (about 2 minutes)
+
+1. Download `exit-window.apk` from the latest [release](../../releases) and install it on a Seeker, an Android phone, or an emulator (arm64 and x86_64 are both in the APK).
+2. On an emulator, install a wallet that supports Mobile Wallet Adapter. The Solana Mobile **Fake Wallet** from the [mobile-wallet-adapter repo](https://github.com/solana-mobile/mobile-wallet-adapter) works.
+3. Open Exit Window, tap an example or paste a token address, read the card.
+4. Open the Wallet tab, connect, then "Turn on alerts" and approve the sign-in in the wallet. Open the Watching tab and tap "Send test alert".
+
+The app talks to our own server only. No CoinGecko key is in the app or in this repo.
+
+## How Coingecko API is used
+
+All data comes from the CoinGecko onchain API (Pro, Analyst key), called only from our Cloudflare Worker, which is also the key proxy. The app never sees the key and the Worker exposes only its own verdict and watch routes, not a pass-through.
+
+| Endpoint | Used for |
+| --- | --- |
+| `/onchain/networks/solana/tokens/{mint}/info` | mint and freeze authority, honeypot flag, GT Score, top 10 holder share, creator holding |
+| `/onchain/networks/solana/tokens/{mint}/pools` | pool age, liquidity, trades in the last hour across all pools |
+| `/onchain/networks/solana/pools/multi/{pools}` with `include_composition` and `include_volume_breakdown` | watcher: quote-token balance, buy and sell volume, bonding-curve graduation |
+| `/onchain/networks/solana/tokens/{mint}/top_holders` | watcher: top-holder outflow |
+| `/onchain/networks/solana/new_pools` | the "Brand new" example |
+
+Findings from real data that shaped the design:
+- Balances and buy/sell volume only come back from `pools/multi` with the include flags above.
+- Holder data is often empty for tokens minted in the last hour and honeypot is usually "unknown"; the card shows that instead of a number.
+- pump.fun bonding-curve pools hold almost no real quote token, and a graduation moves liquidity to a new pool. The watcher compares the quote-token balance (not USD), re-points on graduation and reports a migration, never a rug.
+- Call budget: verdict lookups are capped at 9,000 upstream calls a day and the watcher at 6,000, counted in D1, with a short cache and a per-IP rate limit, so the key lasts through judging.
+
+## How Solana Mobile is used
+
+- **Mobile Wallet Adapter** (via `@wallet-ui/react-native-kit`) for wallet connect and message signing.
+- **Sign In With Solana** to register a phone for alerts. The Worker issues a single-use, expiring nonce, the wallet signs a SIWS message, and the Worker verifies the Ed25519 signature before it stores the device. No funds or transactions are needed.
+- Scaffolded from the official `solana-mobile` Expo template. Native Android only, no web view shell.
+
+## Status, plainly
+
+Working: share-sheet and paste intake, verdict card, MWA connect, SIWS registration, watch list, push delivery (FCM), test alert, three example tokens, server watcher with liquidity, holder and sell-pressure signals. Not built: tapping an alert to sell through Jupiter, Seeker Genesis token badge. Mainnet data only; the app never moves funds.
+
+## Repo layout
+
+- `app/` the Android app
+- `worker/` Cloudflare Worker: verdict, SIWS, watcher (cron, every minute), FCM sender. Tests: `cd worker && node --test`
+- `scripts/` APK build and a log-only fresh-pool watcher used to find real alerts
+
+## Run it yourself
+
+```bash
+cp .env.example .env                       # COINGECKO_API_KEY=...
+cd worker && cp .dev.vars.example .dev.vars
+npx wrangler d1 create exit-window && npx wrangler d1 migrations apply exit-window --remote
+npx wrangler secret put CG_API_KEY && npx wrangler secret put SESSION_SECRET && npx wrangler secret put FCM_SERVICE_ACCOUNT
+npx wrangler deploy
+cd ../app && cp google-services.example.json google-services.json   # add your Firebase config
+EXPO_PUBLIC_API_BASE=https://<your-worker>.workers.dev ../scripts/build-apk.sh
+```
+
+Tests: `cd worker && node --test` (labelled real-data verdict set, signal rules, SIWS, push, budget). CI runs the tests and gitleaks on every push.
