@@ -96,3 +96,8 @@ test("parseTokenPools takes the deepest pool first", () => {
   for (let i = 1; i < p.length; i++) assert.ok(p[i - 1].reserveUsd >= p[i].reserveUsd);
   assert.ok(typeof p[0].address === "string");
 });
+
+test("ages read naturally in the singular", () => {
+  const v = buildVerdict({ info: goodInfo(), pools: [pool({ createdAt: new Date(NOW - 60_000).toISOString() })], now: NOW });
+  assert.match(line(v, "age").text, /only 1 minute old/);
+});

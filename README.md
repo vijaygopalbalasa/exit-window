@@ -4,6 +4,8 @@ Share any Solana token to Exit Window and get a plain verdict in about five seco
 
 Native Android app for Solana Mobile Seeker (Expo / React Native). Built for the Long Tail hackathon, Seeker Mobile Apps track. Data by Coingecko API.
 
+![An established token: no red flags, with context](docs/screens/1-established.png) ![A thin token: high risk](docs/screens/2-risky.png) ![A real test alert on the phone](docs/screens/3-alert.png)
+
 ## What it does
 
 1. **Check a token.** Share a token from X, Telegram, Phantom or Jupiter to Exit Window through the Android share sheet, or paste an address. A card answers in plain words: can more be minted, can wallets be frozen, honeypot flag, how much the top 10 wallets hold, how old the main pool is, how much liquidity it has, the share of sells in the last hour, and CoinGecko's GT Score. Anything CoinGecko cannot tell us says "no result" instead of passing.

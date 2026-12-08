@@ -40,11 +40,12 @@ export function parseTokenPools(json) {
 const L = (id, level, text) => ({ id, level, text, source: SRC });
 
 function ageText(ms) {
+  const unit = (n, w) => n + " " + w + (n === 1 ? "" : "s");
   const min = Math.max(1, Math.round(ms / 60_000));
-  if (min < 60) return min + " minutes";
+  if (min < 60) return unit(min, "minute");
   const h = Math.round(min / 60);
-  if (h < 48) return h + " hours";
-  return Math.round(h / 24) + " days";
+  if (h < 48) return unit(h, "hour");
+  return unit(Math.round(h / 24), "day");
 }
 
 const usd = (v) => "$" + Math.round(v).toLocaleString("en-US");
