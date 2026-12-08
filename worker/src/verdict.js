@@ -50,6 +50,14 @@ function ageText(ms) {
 
 const usd = (v) => "$" + Math.round(v).toLocaleString("en-US");
 
+// The pool the verdict and the watcher both follow: deepest by real quote-side liquidity. Falls back to the biggest
+// USD reserve only when no pool's quote side could be measured.
+export function mainPool(pools) {
+  const list = pools || [];
+  const measured = list.filter((p) => Number.isFinite(p.quoteLiqUsd)).sort((a, b) => b.quoteLiqUsd - a.quoteLiqUsd);
+  return measured[0] || list[0] || null;
+}
+
 export function buildVerdict({ info, pools, now = Date.now() }) {
   const lines = [];
   const i = info || {};

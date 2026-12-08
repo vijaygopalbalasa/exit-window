@@ -2,7 +2,7 @@ import { verifySiws, b58decode } from "./siws.js";
 import { signSession, verifySession } from "./session.js";
 import { parseInfo } from "./normalize.js";
 import { validFcmToken, validAddress, validSignedMessage, validSignature } from "./validate.js";
-import { buildVerdict, parseTokenPools } from "./verdict.js";
+import { buildVerdict, mainPool, parseTokenPools } from "./verdict.js";
 
 const NONCE_TTL_MS = 5 * 60_000;
 const SESSION_TTL_MS = 30 * 24 * 3_600_000;
@@ -98,6 +98,22 @@ export function createApp({ store, cg, push, siwsDomain, secret, now = Date.now,
     }
   }
 
+  // Real depth: the quote-token side of each pool (the USD reserve alone can be inflated by a few tiny trades).
+  async function withDepth(plist) {
+    const addrs = plist.slice(0, 20).map((p) => p.address).filter((a) => validMint(a));
+    if (!addrs.length) return "none";
+    const m = await cg.get("/onchain/networks/" + NET + "/pools/multi/" + addrs.join(",") + "?include_composition=true");
+    if (m.budget) return "busy";
+    if (m.ok && m.json && Array.isArray(m.json.data)) {
+      const q = new Map(m.json.data.map((d) => [d.attributes && d.attributes.address, d.attributes && d.attributes.quote_token_liquidity_usd]));
+      for (const p of plist) {
+        const x = q.get(p.address);
+        p.quoteLiqUsd = x === undefined || x === null || x === "" || !Number.isFinite(Number(x)) ? null : Number(x);
+      }
+    }
+    return "ok";
+  }
+
   async function fetchVerdict(mint, ip) {
     const hit = verdictCache.get(mint);
     if (hit && now() - hit.at < (hit.value.notFound ? NEGATIVE_TTL_MS : VERDICT_TTL_MS)) return hit.value;
@@ -112,19 +128,7 @@ export function createApp({ store, cg, push, siwsDomain, secret, now = Date.now,
     const parsed = parseInfo(info.json);
     if (!parsed) return { upstream: true };
     const plist = parseTokenPools(pools.json);
-    // Real depth: the quote-token side of each pool (the USD reserve alone can be inflated by a few tiny trades).
-    const addrs = plist.slice(0, 20).map((p) => p.address).filter((a) => validMint(a));
-    if (addrs.length) {
-      const m = await cg.get("/onchain/networks/" + NET + "/pools/multi/" + addrs.join(",") + "?include_composition=true");
-      if (m.budget) return { busy: true };
-      if (m.ok && m.json && Array.isArray(m.json.data)) {
-        const q = new Map(m.json.data.map((d) => [d.attributes && d.attributes.address, d.attributes && d.attributes.quote_token_liquidity_usd]));
-        for (const p of plist) {
-          const x = q.get(p.address);
-          p.quoteLiqUsd = x === undefined || x === null || x === "" || !Number.isFinite(Number(x)) ? null : Number(x);
-        }
-      }
-    }
+    if ((await withDepth(plist)) === "busy") return { busy: true };
     const value = { verdict: buildVerdict({ info: parsed, pools: plist, now: now() }) };
     verdictCache.set(mint, { at: now(), value });
     if (verdictCache.size > 500) verdictCache.clear();
@@ -194,8 +198,10 @@ export function createApp({ store, cg, push, siwsDomain, secret, now = Date.now,
         if (!p.ok) return j(502, { error: "upstream" });
         const pools = parseTokenPools(p.json);
         if (!pools.length) return j(404, { error: "no_pool" });
-        await store.addWatch(sess.address, b.mint, pools[0].address, pools[0].name || null);
-        return j(200, { ok: true, mint: b.mint, pool: pools[0].address });
+        if ((await withDepth(pools)) === "busy") return j(503, { error: "busy" });
+        const main = mainPool(pools);
+        await store.addWatch(sess.address, b.mint, main.address, main.name || null);
+        return j(200, { ok: true, mint: b.mint, pool: main.address });
       }
 
       const dm = /^\/v1\/watch\/([^/]+)$/.exec(path);
@@ -215,7 +221,19 @@ export function createApp({ store, cg, push, siwsDomain, secret, now = Date.now,
       if (path === "/v1/test-alert" && method === "POST") {
         const d = await store.getDevice(sess.address);
         if (!d) return j(404, { error: "no_device" });
-        const r = await push.send(d.fcmToken, { title: "Test alert", body: "This is what a real alert looks like. Your phone is set up.", data: { kind: "test" } });
+        // A real alert carries a token and opens its verdict when tapped: the first token you watch, else the newest one.
+        const first = (await store.listWatches(sess.address))[0];
+        let target = first ? { mint: first.mint, pool: first.pool, label: first.label } : null;
+        if (!target) {
+          const f = await freshToken();
+          if (f) target = { mint: f.mint, pool: "", label: f.name };
+        }
+        const label = (target && target.label ? String(target.label).split(" / ")[0] : "") || "this token";
+        const r = await push.send(d.fcmToken, {
+          title: "Test: liquidity is leaving",
+          body: "A real alert for " + label + " reads like this, with the numbers. Tap to open its verdict.",
+          data: { kind: "test", ...(target ? { mint: target.mint, pool: target.pool } : {}) },
+        });
         return r.ok ? j(200, { sent: true }) : j(502, { error: "push_failed", unregistered: !!r.unregistered });
       }
 

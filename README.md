@@ -10,7 +10,7 @@ Native Android app for Solana Mobile Seeker (Expo / React Native). Built for the
 
 1. **Check a token.** Share a token from X, Telegram, Phantom or Jupiter to Exit Window through the Android share sheet, or paste an address. A card answers in plain words: can more be minted, can wallets be frozen, honeypot flag, how much the top 10 wallets hold, how old the main pool is, how much liquidity it has, the share of sells in the last hour, and CoinGecko's GT Score. Anything CoinGecko cannot tell us says "no result" instead of passing.
 2. **Watch it.** Connect any wallet (an empty one works) with Mobile Wallet Adapter and sign in with Solana. Watch any token. A watcher polls about once a minute and sends a push alert on liquidity leaving a pool, big holders selling, or a sell-pressure spike. These are early warnings, not instant ones.
-3. **Try it without waiting for a rug.** The first screen has three examples (an established token, a thin one, and the newest token CoinGecko lists right now) and a "Send test alert" button so you see a real push in your own session.
+3. **Try it without waiting for a rug.** The first screen has three examples (an established token, a thin one, and the newest token CoinGecko lists right now). On the Watching tab, "Send test alert" delivers a push in your own session in the same format as a real one, and tapping it opens that token's verdict. "Watch a live risky token" starts watching a brand-new pool in one tap.
 
 Established tokens are judged in context: a stablecoin issuer that can freeze wallets by design is explained, not flagged red. A token with almost no liquidity and a young pool is flagged red.
 

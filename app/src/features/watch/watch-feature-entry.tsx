@@ -1,10 +1,10 @@
 import Ionicons from '@expo/vector-icons/Ionicons'
-import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useRouter } from 'expo-router'
 import { Button } from 'heroui-native/button'
 import { Pressable, Text, View } from 'react-native'
 
-import { api } from '@/features/api/client'
+import { api, ApiError } from '@/features/api/client'
 import { useSession } from '@/features/api/session'
 import { TestAlertButton } from '@/features/alerts/test-alert-button'
 import { ShellUiPage } from '@/features/shell/ui/shell-ui-page'
@@ -15,6 +15,14 @@ export function WatchFeatureEntry() {
   const router = useRouter()
   const qc = useQueryClient()
   const session = useSession()
+  const watchLive = useMutation({
+    mutationFn: async () => {
+      const f = await api.fresh()
+      await api.watch(f.mint)
+      return f
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['watches'] }),
+  })
   const list = useQuery({ queryKey: ['watches', session?.address], queryFn: api.watches, enabled: !!session })
 
   if (!session) {
@@ -40,6 +48,13 @@ export function WatchFeatureEntry() {
         <Text className="text-base text-neutral-600 dark:text-neutral-300">Checked about once a minute. Alerts arrive as phone notifications.</Text>
       </View>
       <TestAlertButton />
+      <View className="gap-2">
+        <Button variant="outline" isDisabled={watchLive.isPending} onPress={() => watchLive.mutate()} testID="watch-live-risky">
+          {watchLive.isPending ? 'Finding one...' : 'Watch a live risky token'}
+        </Button>
+        {watchLive.data ? <Text className="text-sm text-green-700">Watching {watchLive.data.name ?? 'the newest token'}, a brand-new pool. Real alerts can land at any time.</Text> : null}
+        {watchLive.error ? <Text className="text-sm text-red-600">{watchLive.error instanceof ApiError ? watchLive.error.message : 'Could not start watching.'}</Text> : null}
+      </View>
       {watches.length === 0 && !list.isLoading ? (
         <Text className="text-base text-neutral-500">Nothing watched yet. Check a token and tap Watch.</Text>
       ) : null}

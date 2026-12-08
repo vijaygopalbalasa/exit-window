@@ -31,13 +31,15 @@ function mk(over = {}) {
     async get(path) {
       cgCalls.push(path);
       if (path.endsWith("/info")) return { ok: true, status: 200, json: fx("token_info.json") };
+      if (path.includes("/new_pools")) return { ok: true, status: 200, json: fx("new_pools.live-keyless.json") };
       if (path.includes("/pools")) return { ok: true, status: 200, json: fx("token_pools.json") };
       return { ok: false, status: 404, json: null };
     },
   };
+  const freshMint = (() => { for (const d of fx("new_pools.live-keyless.json").data) { const id = String(d.relationships.base_token.data.id).replace(/^solana_/, ""); if (id !== "So11111111111111111111111111111111111111112" && Number(d.attributes.reserve_in_usd) > 0) return id; } })();
   const push = { async send(t, m) { pushes.push({ t, m }); return { ok: true }; } };
   const app = createApp({ store, cg, push, siwsDomain: "lookout.test", secret: SECRET, now: () => NOW, ...over });
-  return { app, store, pushes, cgCalls };
+  return { app, store, pushes, cgCalls, freshMint };
 }
 
 const req = (path, init = {}) => new Request("https://w.test" + path, init);
@@ -315,4 +317,39 @@ test("verdict confirms real liquidity from the quote side of the pools (pools/mu
   const multi = seen.find((p) => p.includes("/pools/multi/"));
   assert.ok(multi && multi.includes("include_composition=true"));
   assert.equal(v.lines.find((l) => l.id === "liquidity").level, "bad"); // $25 of real liquidity
+});
+
+test("test-alert carries a real token to open: the first watched token, else the newest fresh one", async () => {
+  const ctx = mk();
+  const { body } = await register(ctx, "fcm-t");
+  const h = { authorization: "Bearer " + body.session };
+  const fresh = ctx.freshMint;
+  let r = await ctx.app(req("/v1/test-alert", { method: "POST", headers: h }));
+  assert.equal(r.status, 200);
+  assert.equal(ctx.pushes[0].m.data.mint, fresh);
+  assert.match(ctx.pushes[0].m.title, /^Test/);
+  await ctx.app(req("/v1/watch", { method: "POST", headers: h, body: JSON.stringify({ mint: MINT }) }));
+  await ctx.app(req("/v1/test-alert", { method: "POST", headers: h }));
+  assert.equal(ctx.pushes[1].m.data.mint, MINT);
+  assert.ok(ctx.pushes[1].m.data.pool);
+});
+
+test("watch attaches to the pool with the most real quote-side depth, not the first or biggest USD reserve", async () => {
+  const A = "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263", B2 = "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN", C = "EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm";
+  const pools = { data: [
+    { attributes: { address: A, name: "X / SOL", pool_created_at: "2026-01-01T00:00:00Z", reserve_in_usd: "9000000000", transactions: { h1: { buys: 1, sells: 1 } } } },
+    { attributes: { address: B2, name: "X / USDC", pool_created_at: "2026-01-01T00:00:00Z", reserve_in_usd: "300000", transactions: { h1: { buys: 1, sells: 1 } } } },
+    { attributes: { address: C, name: "X / SOL", pool_created_at: "2026-01-01T00:00:00Z", reserve_in_usd: "100000", transactions: { h1: { buys: 1, sells: 1 } } } },
+  ] };
+  const cg = { async get(p) {
+    if (p.endsWith("/info")) return { ok: true, status: 200, json: fx("token_info.json") };
+    if (p.includes("/pools/multi/")) return { ok: true, status: 200, json: { data: [{ attributes: { address: A, quote_token_liquidity_usd: "40" } }, { attributes: { address: B2, quote_token_liquidity_usd: "150000" } }, { attributes: { address: C, quote_token_liquidity_usd: "50000" } }] } };
+    if (p.includes("/pools")) return { ok: true, status: 200, json: pools };
+    return { ok: false, status: 404, json: null };
+  } };
+  const ctx = mk({ cg });
+  const { body } = await register(ctx);
+  const h = { authorization: "Bearer " + body.session };
+  const add = await json(await ctx.app(req("/v1/watch", { method: "POST", headers: h, body: JSON.stringify({ mint: MINT }) })));
+  assert.equal(add.pool, B2);
 });
