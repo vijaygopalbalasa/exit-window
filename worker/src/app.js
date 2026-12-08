@@ -68,6 +68,23 @@ export function createApp({ store, cg, push, siwsDomain, secret, now = Date.now 
     return m ? verifySession(secret, m[1], now()) : null;
   }
 
+  let fresh = null;
+  async function freshToken() {
+    if (fresh && now() - fresh.at < 5 * 60_000) return fresh.value;
+    const r = await cg.get("/onchain/networks/" + NET + "/new_pools");
+    if (!r.ok || !r.json || !Array.isArray(r.json.data)) return null;
+    for (const d of r.json.data) {
+      const a = d.attributes || {};
+      const id = d.relationships && d.relationships.base_token && d.relationships.base_token.data && d.relationships.base_token.data.id;
+      const mint = id ? String(id).replace(/^solana_/, "") : "";
+      if (!validMint(mint) || mint === "So11111111111111111111111111111111111111112") continue;
+      if (!(Number(a.reserve_in_usd) > 0)) continue;
+      fresh = { at: now(), value: { mint, name: (a.name || "").split(" / ")[0] || null, createdAt: a.pool_created_at || null } };
+      return fresh.value;
+    }
+    return null;
+  }
+
   async function fetchVerdict(mint) {
     const hit = verdictCache.get(mint);
     if (hit && now() - hit.at < VERDICT_TTL_MS) return hit.value;
@@ -109,6 +126,12 @@ export function createApp({ store, cg, push, siwsDomain, secret, now = Date.now 
         }
         await store.upsertDevice(r.address, b.fcmToken, now());
         return j(200, { address: r.address, session: await signSession(secret, r.address, now() + SESSION_TTL_MS) });
+      }
+
+      if (path === "/v1/fresh" && method === "GET") {
+        if (limited(request.headers.get("cf-connecting-ip") || "unknown")) return j(429, { error: "rate_limited" });
+        const f = await freshToken();
+        return f ? j(200, f) : j(502, { error: "upstream" });
       }
 
       const vm = /^\/v1\/verdict\/([^/]+)$/.exec(path);

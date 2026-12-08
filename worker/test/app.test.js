@@ -199,3 +199,25 @@ test("unknown routes are 404 and the response never echoes secrets", async () =>
   const ctx = mk();
   assert.equal((await ctx.app(req("/nope"))).status, 404);
 });
+
+test("GET /v1/fresh returns the newest real token with a live pool, cached for a few minutes", async () => {
+  let calls = 0;
+  const cg = { async get(p) { if (p.includes("/new_pools")) { calls++; return { ok: true, status: 200, json: fx("new_pools.live-keyless.json") }; } return { ok: false, status: 404, json: null }; } };
+  let t = NOW;
+  const ctx = mk({ cg, now: () => t });
+  const r = await json(await ctx.app(req("/v1/fresh")));
+  assert.match(r.mint, /^[1-9A-HJ-NP-Za-km-z]{32,44}$/);
+  assert.notEqual(r.mint, "So11111111111111111111111111111111111111112");
+  assert.ok(r.name);
+  await ctx.app(req("/v1/fresh"));
+  assert.equal(calls, 1);
+  t += 6 * 60_000;
+  await ctx.app(req("/v1/fresh"));
+  assert.equal(calls, 2);
+});
+
+test("GET /v1/fresh is 502 when CoinGecko fails", async () => {
+  const cg = { async get() { return { ok: false, status: 500, json: null }; } };
+  const ctx = mk({ cg });
+  assert.equal((await ctx.app(req("/v1/fresh"))).status, 502);
+});

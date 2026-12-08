@@ -15,6 +15,7 @@ function deps(env) {
   let fcm = null;
   const push = {
     async send(token, msg) {
+      if (typeof token === "string" && token.startsWith("local:")) return { ok: false, status: 0, error: "no_push_token" };
       if (!env.FCM_SERVICE_ACCOUNT) return { ok: false, status: 0, error: "push_not_configured" };
       fcm = fcm || makeFcm({ serviceAccount: JSON.parse(env.FCM_SERVICE_ACCOUNT) });
       return fcm.send(token, msg);

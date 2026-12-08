@@ -15,6 +15,10 @@ import { CoingeckoAttribution } from '@/features/ui/attribution'
 import { extractMint } from '@/features/verdict/parse-token'
 import { VerdictCard } from '@/features/verdict/verdict-card'
 
+// Examples for a first run. Jupiter's token is established; the second is a thin, ten-day-old pool; the third is the newest token CoinGecko lists right now.
+const EXAMPLE_SAFE = 'JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN'
+const EXAMPLE_RISKY = 'DtWUpaL3p6C8xX8e14C8fKa55WsFvT9mtrYhCapdsZ8b'
+
 export function CheckFeatureEntry() {
   const params = useLocalSearchParams<{ mint?: string }>()
   const router = useRouter()
@@ -57,6 +61,19 @@ export function CheckFeatureEntry() {
     retry: 1,
   })
 
+  const [freshBusy, setFreshBusy] = useState(false)
+  async function tryFresh() {
+    setFreshBusy(true)
+    try {
+      const f = await api.fresh()
+      submit(f.mint)
+    } catch (e) {
+      setNote(e instanceof ApiError ? e.message : 'Could not find a new token right now.')
+    } finally {
+      setFreshBusy(false)
+    }
+  }
+
   const watch = useQuery({ queryKey: ['watches', session?.address], queryFn: api.watches, enabled: !!session })
   const watching = !!watch.data?.watches.some((w) => w.mint === mint)
 
@@ -95,6 +112,26 @@ export function CheckFeatureEntry() {
           <View className="flex-1">
             <Button onPress={() => submit(input)} testID="check-button">
               Check
+            </Button>
+          </View>
+        </View>
+      </View>
+      <View className="gap-2">
+        <Text className="text-sm font-medium text-neutral-500 dark:text-neutral-400">Or try an example</Text>
+        <View className="flex-row gap-2">
+          <View className="flex-1">
+            <Button size="sm" variant="outline" onPress={() => submit(EXAMPLE_SAFE)} testID="example-safe">
+              Established
+            </Button>
+          </View>
+          <View className="flex-1">
+            <Button size="sm" variant="outline" onPress={() => submit(EXAMPLE_RISKY)} testID="example-risky">
+              Thin and risky
+            </Button>
+          </View>
+          <View className="flex-1">
+            <Button size="sm" variant="outline" isDisabled={freshBusy} onPress={() => void tryFresh()} testID="example-fresh">
+              Brand new
             </Button>
           </View>
         </View>

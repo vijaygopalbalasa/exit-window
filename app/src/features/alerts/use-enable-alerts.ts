@@ -28,7 +28,15 @@ export function useEnableAlerts({
 }) {
   return useMutation({
     mutationFn: async () => {
-      const fcmToken = await getFcmToken()
+      // No Google push service on this device (some emulators): still sign in, alerts then show on this phone only
+      // while the app is running. A denied notification permission is a real stop and is shown as such.
+      let fcmToken: string
+      try {
+        fcmToken = await getFcmToken()
+      } catch (e) {
+        if (e instanceof Error && e.message.includes('turned off')) throw e
+        fcmToken = 'local:' + requestId()
+      }
       const { nonce } = await api.nonce()
       const issuedAt = new Date()
       const uri = Linking.createURL('/')
