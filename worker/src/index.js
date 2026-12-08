@@ -4,15 +4,17 @@ import { makeCg } from "./coingecko.js";
 import { makeFcm } from "./fcm.js";
 import { tick } from "./watcher.js";
 import { budgeted } from "./budget.js";
+import { makeHandler } from "./handler.js";
 
 // 500k calls must last to Dec 22. Verdicts get at most 9,000 upstream calls a day and the watcher 6,000.
 const VERDICT_CAP = 9000;
 const WATCH_CAP = 6000;
 
+let fcm = null; // module scope: the Google OAuth token is reused across requests and cron ticks
+
 function deps(env) {
   const store = d1Store(env.DB);
   const cg = makeCg({ base: env.CG_BASE || undefined, header: env.CG_HEADER || undefined, key: env.CG_API_KEY });
-  let fcm = null;
   const push = {
     async send(token, msg) {
       if (typeof token === "string" && token.startsWith("local:")) return { ok: false, status: 0, error: "no_push_token" };
@@ -24,10 +26,16 @@ function deps(env) {
   return { store, cg, push };
 }
 
+// Module scope: one app per isolate, so the verdict, fresh-token and rate-limit caches survive between requests.
+// Daily limits and budgets live in D1 and hold across isolates.
+const handle = makeHandler((env) => {
+  const d = deps(env);
+  return createApp({ ...d, cg: budgeted({ cg: d.cg, store: d.store, bucket: "verdict", cap: VERDICT_CAP }), siwsDomain: env.SIWS_DOMAIN, secret: env.SESSION_SECRET });
+});
+
 export default {
   async fetch(request, env) {
-    const d = deps(env);
-    return createApp({ ...d, cg: budgeted({ cg: d.cg, store: d.store, bucket: "verdict", cap: VERDICT_CAP }), siwsDomain: env.SIWS_DOMAIN, secret: env.SESSION_SECRET })(request);
+    return handle(request, env);
   },
   async scheduled(controller, env) {
     const d = deps(env);
