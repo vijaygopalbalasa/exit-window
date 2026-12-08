@@ -39,7 +39,7 @@ async function followRetiredPool({ store, cg, push, w }) {
     store,
     push,
     devices: w.devices,
-    alert: { kind: "migrated", title: "Liquidity moved to a new pool", body: "This token's pool changed, so Lookout is now watching its main pool.", data: { to: next.address } },
+    alert: { kind: "migrated", title: "Liquidity moved to a new pool", body: "This token's pool changed, so Exit Window is now watching its main pool.", data: { to: next.address } },
     mint: w.mint,
     pool: next.address,
   });

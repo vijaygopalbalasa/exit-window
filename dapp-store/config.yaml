@@ -3,7 +3,7 @@
 # Fill the `address` fields after `dapp-store create publisher` and `dapp-store create app`.
 publisher:
   name: Vijay Gopal
-  website: https://github.com/vijaygopalbalasa/exit-window
+  website: https://exit-window-app.vercel.app
   email: ""
 app:
   name: Exit Window
@@ -11,8 +11,8 @@ app:
   urls:
     license_url: https://github.com/vijaygopalbalasa/exit-window/blob/main/app/LICENSE
     copyright_url: https://github.com/vijaygopalbalasa/exit-window
-    privacy_policy_url: https://github.com/vijaygopalbalasa/exit-window/blob/main/PRIVACY.md
-    website: https://github.com/vijaygopalbalasa/exit-window
+    privacy_policy_url: https://exit-window-app.vercel.app/privacy.html
+    website: https://exit-window-app.vercel.app
 release:
   catalog:
     en-US:

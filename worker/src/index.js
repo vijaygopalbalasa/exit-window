@@ -30,7 +30,7 @@ function deps(env) {
 // Daily limits and budgets live in D1 and hold across isolates.
 const handle = makeHandler((env) => {
   const d = deps(env);
-  return createApp({ ...d, cg: budgeted({ cg: d.cg, store: d.store, bucket: "verdict", cap: VERDICT_CAP }), siwsDomain: env.SIWS_DOMAIN, secret: env.SESSION_SECRET });
+  return createApp({ ...d, cg: budgeted({ cg: d.cg, store: d.store, bucket: "verdict", cap: VERDICT_CAP }), siwsDomain: env.SIWS_DOMAIN, secret: env.SESSION_SECRET, proxySecret: env.PROXY_SECRET || "" });
 });
 
 export default {

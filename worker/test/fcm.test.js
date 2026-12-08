@@ -40,7 +40,7 @@ const res = (status, body) => ({ ok: status < 300, status, json: async () => bod
 
 async function setup(sendReply) {
   const { pem } = await rsaPem();
-  const sa = { client_email: "svc@p.iam.gserviceaccount.com", private_key: pem, token_uri: "https://oauth2.googleapis.com/token", project_id: "lookout-test" };
+  const sa = { client_email: "svc@p.iam.gserviceaccount.com", private_key: pem, token_uri: "https://oauth2.googleapis.com/token", project_id: "exit-window-test" };
   let n = 0;
   const fetchFn = fakeFetch([
     { prefix: "https://oauth2.googleapis.com/token", reply: () => res(200, { access_token: "ya29.token" + ++n, expires_in: 3600 }) },
@@ -54,7 +54,7 @@ test("send posts a high-priority notification plus string data to FCM v1", async
   const r = await fcm.send("devtoken", { title: "T", body: "B", data: { kind: "liquidity_drop", n: 5 } });
   assert.equal(r.ok, true);
   const call = fetchFn.calls.find((c) => c.url.includes("fcm.googleapis.com"));
-  assert.equal(call.url, "https://fcm.googleapis.com/v1/projects/lookout-test/messages:send");
+  assert.equal(call.url, "https://fcm.googleapis.com/v1/projects/exit-window-test/messages:send");
   assert.equal(call.init.headers.authorization, "Bearer ya29.token1");
   const m = JSON.parse(call.init.body).message;
   assert.equal(m.token, "devtoken");

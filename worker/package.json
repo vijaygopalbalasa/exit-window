@@ -1,5 +1,5 @@
 {
-  "name": "lookout-worker",
+  "name": "exit-window-worker",
   "private": true,
   "type": "module",
   "scripts": {

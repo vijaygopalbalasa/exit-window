@@ -13,10 +13,10 @@ async function wallet() {
 
 function message(o) {
   const m = {
-    domain: "lookout.app",
+    domain: "exitwindow.test",
     address: "ADDR",
-    statement: "Sign in to Lookout",
-    uri: "lookout://",
+    statement: "Sign in to Exit Window",
+    uri: "exitwindow://",
     version: "1",
     chainId: "mainnet",
     nonce: "n0nceABC123",
@@ -24,7 +24,7 @@ function message(o) {
     expirationTime: "2026-12-09T10:01:00.000Z",
     notBefore: "2026-12-09T10:00:00.000Z",
     requestId: "req-1",
-    resources: ["lookout://a", "lookout://b"],
+    resources: ["exitwindow://a", "exitwindow://b"],
     ...o,
   };
   return (
@@ -47,7 +47,7 @@ const okNonce = () => {
   const seen = new Set();
   return async (n) => (n === "n0nceABC123" && !seen.has(n) ? (seen.add(n), true) : false);
 };
-const base = (extra) => ({ expectedDomain: "lookout.app", consumeNonce: okNonce(), now: NOW, ...extra });
+const base = (extra) => ({ expectedDomain: "exitwindow.test", consumeNonce: okNonce(), now: NOW, ...extra });
 
 test("base58 round trips, including leading zeros", () => {
   const b = new Uint8Array([0, 0, 1, 2, 3, 250]);
@@ -57,7 +57,7 @@ test("base58 round trips, including leading zeros", () => {
 
 test("parseSiwsMessage reads every field", () => {
   const p = parseSiwsMessage(message({ address: "ADDR" }));
-  assert.equal(p.domain, "lookout.app");
+  assert.equal(p.domain, "exitwindow.test");
   assert.equal(p.address, "ADDR");
   assert.equal(p.nonce, "n0nceABC123");
   assert.equal(p.expirationTime, "2026-12-09T10:01:00.000Z");
@@ -72,7 +72,7 @@ test("a valid sign-in verifies and returns the address", async () => {
 
 test("a tampered message fails the signature check", async () => {
   const s = await signed();
-  const bad = enc.encode(s.text.replace("Sign in to Lookout", "Send me your funds"));
+  const bad = enc.encode(s.text.replace("Sign in to Exit Window", "Send me your funds"));
   const r = await verifySiws({ address: s.w.address, message: bad, signature: s.sig, ...base() });
   assert.equal(r.ok, false);
   assert.equal(r.reason, "bad_signature");

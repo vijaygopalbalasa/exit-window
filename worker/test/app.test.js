@@ -14,9 +14,9 @@ async function walletSign(nonce, o = {}) {
   const kp = await crypto.subtle.generateKey("Ed25519", true, ["sign", "verify"]);
   const address = b58encode(new Uint8Array(await crypto.subtle.exportKey("raw", kp.publicKey)));
   const text = [
-    "lookout.test wants you to sign in with your Solana account:", address, "", "Sign in to Lookout", "",
-    "URI: lookout://", "Version: 1", "Chain ID: mainnet", "Nonce: " + nonce, "Issued At: 2026-12-09T10:00:00.000Z",
-    "Expiration Time: 2026-12-09T10:01:00.000Z", "Not Before: 2026-12-09T10:00:00.000Z", "Request ID: r1", "Resources:", "- lookout://a",
+    "exitwindow.test wants you to sign in with your Solana account:", address, "", "Sign in to Exit Window", "",
+    "URI: exitwindow://", "Version: 1", "Chain ID: mainnet", "Nonce: " + nonce, "Issued At: 2026-12-09T10:00:00.000Z",
+    "Expiration Time: 2026-12-09T10:01:00.000Z", "Not Before: 2026-12-09T10:00:00.000Z", "Request ID: r1", "Resources:", "- exitwindow://a",
   ].join("\n");
   const msg = enc.encode(o.text ?? text);
   const sig = new Uint8Array(await crypto.subtle.sign("Ed25519", kp.privateKey, msg));
@@ -38,7 +38,7 @@ function mk(over = {}) {
   };
   const freshMint = (() => { for (const d of fx("new_pools.live-keyless.json").data) { const id = String(d.relationships.base_token.data.id).replace(/^solana_/, ""); if (id !== "So11111111111111111111111111111111111111112" && Number(d.attributes.reserve_in_usd) > 0) return id; } })();
   const push = { async send(t, m) { pushes.push({ t, m }); return { ok: true }; } };
-  const app = createApp({ store, cg, push, siwsDomain: "lookout.test", secret: SECRET, now: () => NOW, ...over });
+  const app = createApp({ store, cg, push, siwsDomain: "exitwindow.test", secret: SECRET, now: () => NOW, ...over });
   return { app, store, pushes, cgCalls, freshMint };
 }
 
@@ -352,4 +352,18 @@ test("watch attaches to the pool with the most real quote-side depth, not the fi
   const h = { authorization: "Bearer " + body.session };
   const add = await json(await ctx.app(req("/v1/watch", { method: "POST", headers: h, body: JSON.stringify({ mint: MINT }) })));
   assert.equal(add.pool, B2);
+});
+
+test("behind the Vercel proxy the client IP comes from x-client-ip, but only with the shared secret", async () => {
+  const ctx = mk({ ipDailyCap: 1, proxySecret: "shh-shh-shh-shh" });
+  const mints = ["8J69rbLTzWWgUJziFY8jeu5tDwEPBwUz4pKBMr5rpump", "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263", "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN"];
+  const via = (m, ip, secret = "shh-shh-shh-shh") => ctx.app(req("/v1/verdict/" + m, { headers: { "cf-connecting-ip": "76.76.21.1", "x-exit-proxy-secret": secret, "x-client-ip": ip } }));
+  assert.equal((await via(mints[0], "9.9.9.1")).status, 200);
+  assert.equal((await via(mints[1], "9.9.9.2")).status, 200); // another real client has its own share
+  assert.equal((await via(mints[2], "9.9.9.1")).status, 429); // same client again is over its share
+  // a caller that does not know the secret cannot choose its own identity
+  assert.equal((await via(mints[2], "9.9.9.77", "wrong")).status, 200); // counted as 76.76.21.1, first use
+  assert.equal((await via(mints[0], "9.9.9.78", "wrong")).status, 200); // cached mint, free
+  const again = await ctx.app(req("/v1/verdict/" + "EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm", { headers: { "cf-connecting-ip": "76.76.21.1", "x-exit-proxy-secret": "wrong", "x-client-ip": "9.9.9.79" } }));
+  assert.equal(again.status, 429); // spoofing x-client-ip did not give a fresh share
 });

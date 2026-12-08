@@ -2,7 +2,7 @@ import { useStore } from '@nanostores/react'
 import { atom } from 'nanostores'
 import { createMMKV } from 'react-native-mmkv'
 
-const storage = createMMKV({ id: 'lookout-session' })
+const storage = createMMKV({ id: 'exit-window-session' })
 const KEY = 'session'
 
 export type StoredSession = { address: string; session: string }

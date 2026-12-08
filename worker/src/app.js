@@ -52,7 +52,7 @@ const randomNonce = () => {
   return Array.from(b, (x) => a[x % a.length]).join("");
 };
 
-export function createApp({ store, cg, push, siwsDomain, secret, now = Date.now, ipDailyCap = IP_DAILY_CAP }) {
+export function createApp({ store, cg, push, siwsDomain, secret, now = Date.now, ipDailyCap = IP_DAILY_CAP, proxySecret = "" }) {
   const verdictCache = new Map();
   const hits = new Map();
 
@@ -89,6 +89,14 @@ export function createApp({ store, cg, push, siwsDomain, secret, now = Date.now,
   }
 
   // Per-IP daily share of upstream lookups, counted in D1 so it holds across Worker instances.
+  // Behind the Vercel proxy every request arrives from Vercel, so the real client IP is taken from x-client-ip, and
+  // only when the request proves it came through the proxy with the shared secret.
+  function clientIp(request) {
+    const h = request.headers;
+    if (proxySecret && h.get("x-exit-proxy-secret") === proxySecret && h.get("x-client-ip")) return h.get("x-client-ip").slice(0, 64);
+    return h.get("cf-connecting-ip") || "unknown";
+  }
+
   async function ipAllowed(ip) {
     try {
       const n = await store.bumpUsage("ip:" + new Date(now()).toISOString().slice(0, 10) + ":" + ip);
@@ -165,7 +173,7 @@ export function createApp({ store, cg, push, siwsDomain, secret, now = Date.now,
       }
 
       if (path === "/v1/fresh" && method === "GET") {
-        if (limited(request.headers.get("cf-connecting-ip") || "unknown")) return j(429, { error: "rate_limited" });
+        if (limited(clientIp(request))) return j(429, { error: "rate_limited" });
         const f = await freshToken();
         return f ? j(200, f) : j(502, { error: "upstream" });
       }
@@ -174,8 +182,8 @@ export function createApp({ store, cg, push, siwsDomain, secret, now = Date.now,
       if (vm && method === "GET") {
         const mint = decodeURIComponent(vm[1]);
         if (!validMint(mint)) return j(400, { error: "bad_mint" });
-        if (limited(request.headers.get("cf-connecting-ip") || "unknown")) return j(429, { error: "rate_limited" });
-        const r = await fetchVerdict(mint, request.headers.get("cf-connecting-ip") || "unknown");
+        if (limited(clientIp(request))) return j(429, { error: "rate_limited" });
+        const r = await fetchVerdict(mint, clientIp(request));
         if (r.limited) return j(429, { error: "daily_limit" });
         if (r.busy) return j(503, { error: "busy" });
         if (r.notFound) return j(404, { error: "not_found" });
