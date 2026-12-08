@@ -185,3 +185,13 @@ test("real graduated pump.fun pool shape (recorded) reads as a migration, never 
   assert.deepEqual(alerts.map((a) => a.kind), ["migrated"]);
   assert.equal(state.retired, true);
 });
+
+test("a near-total pull says liquidity was pulled and that selling may not be possible, a partial drop does not", () => {
+  const pulled = run([snap(0), snap(1), snap(2, { quoteBal: 0.5 }), snap(3, { quoteBal: 0.4 })]).alerts[0];
+  assert.equal(pulled.title, "Liquidity was pulled");
+  assert.match(pulled.body, /selling may not be possible/i);
+  assert.ok(pulled.data.dropPct >= 95);
+  const partial = run([snap(0), snap(1), snap(2, { quoteBal: 60 }), snap(3, { quoteBal: 58 })]).alerts[0];
+  assert.equal(partial.title, "Liquidity is leaving");
+  assert.doesNotMatch(partial.body, /may not be possible/i);
+});

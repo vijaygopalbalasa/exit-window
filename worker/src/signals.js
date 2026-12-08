@@ -61,8 +61,8 @@ export function evaluatePool(prev, snap, cfg = DEFAULTS) {
     alerts.push({
       kind: "liquidity_drop",
       severity: "high",
-      title: "Liquidity is leaving",
-      body: "Pool liquidity is down " + pct(drop) + "% in the last 15 minutes.",
+      title: drop >= 0.95 ? "Liquidity was pulled" : "Liquidity is leaving",
+      body: drop >= 0.95 ? "About " + pct(drop) + "% of this pool's liquidity is gone. If you still hold it, selling may not be possible." : "Pool liquidity is down " + pct(drop) + "% in the last 15 minutes.",
       data: { pool: snap.pool, dropPct: pct(drop) },
     });
   }

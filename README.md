@@ -51,6 +51,17 @@ Findings from real data that shaped the design:
 
 Working: share-sheet and paste intake, verdict card, MWA connect, SIWS registration, watch list, push delivery (FCM), test alert, three example tokens, server watcher with liquidity, holder and sell-pressure signals. Also built: when a wallet is connected and holds the token you are looking at (for example after tapping an alert), "Sell all on Jupiter" gets a quote for SOL, shows it, and only after you confirm hands the swap to your wallet to approve through Mobile Wallet Adapter. It is mainnet only. The quote and transaction checks are unit tested; the full sale has not been executed with real funds by us. The wallet card shows a "Seeker verified" chip when the wallet holds the Seeker Genesis Token (read onchain through the official `@solana-mobile/skr-genesis-token` package). Exit Window never holds keys or moves funds on its own.
 
+## Does it warn in time? Measured, not claimed
+
+We ran the watcher log-only over about 70 brand-new Solana pools (pump.fun, PumpSwap, Meteora) for about 3 hours on Dec 8 to 9 (`scripts/fresh-watch.mjs`, `scripts/score-old.mjs`). It raised 31 liquidity-drop alerts on distinct pools, plus a few sell-pressure and migration alerts. Checked afterwards against the pool's own balances:
+
+- **20 of 31 (65%) fired when 95% or more of the pool's liquidity was already gone.** These are single-transaction pulls on PumpSwap and Meteora DAMM v2. A once-a-minute poll cannot beat them, so they are not exit warnings. The alert now says "Liquidity was pulled ... selling may not be possible" instead of pretending to be early.
+- **11 of 31 (35%) were partial drains (31% to 94% down at alert time) where some liquidity was left to sell into.** In 7 of those 11 the pool then lost at least half of what remained. In 4 it stayed flat. None came back up.
+- No alert we reviewed was a false positive in the sense of liquidity returning, but this is 31 samples from one afternoon and several are dust-sized pools, so it is not a precision claim. We have not yet measured price at +30 and +60 minutes for these (the older log did not record it).
+- Lead time: not measured on this first set. A new log records every alerted pool for 2 hours after the alert; numbers will be added here when that run has data.
+
+What this means for the pitch: the useful alerts are gradual drains and sell-pressure spikes; an instant liquidity pull cannot be warned about by polling, which is why the verdict card also checks authorities, holder concentration and real liquidity before you buy.
+
 ## Repo layout
 
 - `app/` the Android app
