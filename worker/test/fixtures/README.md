@@ -1,0 +1,1 @@
+Response shapes come from the CoinGecko Pro OpenAPI spec (docs.coingecko.com/openapi-specs/pro-api.json) examples, except new_pools.live-keyless.json which is a real keyless response recorded 2026-12-09.

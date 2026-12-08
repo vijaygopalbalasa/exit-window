@@ -1,0 +1,170 @@
+import { verifySiws, b58decode } from "./siws.js";
+import { signSession, verifySession } from "./session.js";
+import { parseInfo } from "./normalize.js";
+import { buildVerdict, parseTokenPools } from "./verdict.js";
+
+const NONCE_TTL_MS = 5 * 60_000;
+const SESSION_TTL_MS = 30 * 24 * 3_600_000;
+const MAX_WATCHES = 20;
+const VERDICT_TTL_MS = 30_000;
+const RATE = { windowMs: 60_000, max: 30 };
+const NET = "solana";
+
+const j = (status, body) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json", "cache-control": "no-store" } });
+
+export function validMint(s) {
+  if (typeof s !== "string" || s.length < 32 || s.length > 44) return false;
+  try {
+    return b58decode(s).length === 32;
+  } catch {
+    return false;
+  }
+}
+
+const unb64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+// The MWA kit hands back the signed message and signature as bytes that are themselves base64 text. Accept
+// either form: raw bytes, or bytes that decode (once more) to the expected thing. Verification is still done
+// on the exact decoded bytes, so this cannot widen what is accepted.
+const asciiB64 = (u8) => {
+  const s = new TextDecoder().decode(u8);
+  return /^[A-Za-z0-9+/]+={0,2}$/.test(s) ? unb64(s) : null;
+};
+function unwrapSigned(message, signature) {
+  let sig = signature;
+  if (sig.length !== 64) {
+    const inner = asciiB64(sig);
+    if (inner && inner.length === 64) sig = inner;
+  }
+  let msg = message;
+  if (!/ wants you to sign in with your Solana account:/.test(new TextDecoder().decode(msg).slice(0, 200))) {
+    const inner = asciiB64(msg);
+    if (inner) msg = inner;
+  }
+  return { message: msg, signature: sig };
+}
+
+const randomNonce = () => {
+  const a = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
+  const b = crypto.getRandomValues(new Uint8Array(20));
+  return Array.from(b, (x) => a[x % a.length]).join("");
+};
+
+export function createApp({ store, cg, push, siwsDomain, secret, now = Date.now }) {
+  const verdictCache = new Map();
+  const hits = new Map();
+
+  function limited(ip) {
+    const t = now();
+    const arr = (hits.get(ip) || []).filter((x) => t - x < RATE.windowMs);
+    arr.push(t);
+    hits.set(ip, arr);
+    if (hits.size > 5000) hits.clear();
+    return arr.length > RATE.max;
+  }
+
+  async function session(request) {
+    const h = request.headers.get("authorization") || "";
+    const m = /^Bearer (.+)$/.exec(h);
+    return m ? verifySession(secret, m[1], now()) : null;
+  }
+
+  async function fetchVerdict(mint) {
+    const hit = verdictCache.get(mint);
+    if (hit && now() - hit.at < VERDICT_TTL_MS) return hit.value;
+    const [info, pools] = await Promise.all([cg.get("/onchain/networks/" + NET + "/tokens/" + mint + "/info"), cg.get("/onchain/networks/" + NET + "/tokens/" + mint + "/pools")]);
+    if (info.status === 404) return { notFound: true };
+    if (!info.ok || !pools.ok) return { upstream: true };
+    const parsed = parseInfo(info.json);
+    if (!parsed) return { upstream: true };
+    const value = { verdict: buildVerdict({ info: parsed, pools: parseTokenPools(pools.json), now: now() }) };
+    verdictCache.set(mint, { at: now(), value });
+    if (verdictCache.size > 500) verdictCache.clear();
+    return value;
+  }
+
+  return async function handle(request) {
+    const url = new URL(request.url);
+    const path = url.pathname;
+    const method = request.method;
+    try {
+      if (path === "/v1/health") return j(200, { ok: true });
+
+      if (path === "/v1/nonce" && method === "GET") {
+        const nonce = randomNonce();
+        const exp = now() + NONCE_TTL_MS;
+        await store.issueNonce(nonce, exp);
+        return j(200, { nonce, expiresAt: new Date(exp).toISOString(), domain: siwsDomain });
+      }
+
+      if (path === "/v1/register" && method === "POST") {
+        let b;
+        try { b = await request.json(); } catch { return j(400, { error: "bad_json" }); }
+        if (!b || typeof b.address !== "string" || typeof b.signedMessage !== "string" || typeof b.signature !== "string" || typeof b.fcmToken !== "string" || !b.fcmToken) return j(400, { error: "bad_request" });
+        let message, signature;
+        try { ({ message, signature } = unwrapSigned(unb64(b.signedMessage), unb64(b.signature))); } catch { return j(400, { error: "bad_encoding" }); }
+        const r = await verifySiws({ address: b.address, message, signature, expectedDomain: siwsDomain, consumeNonce: (n) => store.consumeNonce(n, now()), now: now() });
+        if (!r.ok) {
+          console.log(JSON.stringify({ register_failed: r.reason }));
+          return j(401, { error: "siws_failed", reason: r.reason });
+        }
+        await store.upsertDevice(r.address, b.fcmToken, now());
+        return j(200, { address: r.address, session: await signSession(secret, r.address, now() + SESSION_TTL_MS) });
+      }
+
+      const vm = /^\/v1\/verdict\/([^/]+)$/.exec(path);
+      if (vm && method === "GET") {
+        const mint = decodeURIComponent(vm[1]);
+        if (!validMint(mint)) return j(400, { error: "bad_mint" });
+        if (limited(request.headers.get("cf-connecting-ip") || "unknown")) return j(429, { error: "rate_limited" });
+        const r = await fetchVerdict(mint);
+        if (r.notFound) return j(404, { error: "not_found" });
+        if (r.upstream) return j(502, { error: "upstream" });
+        return j(200, r.verdict);
+      }
+
+      const sess = await session(request);
+      const needs = path === "/v1/watches" || path === "/v1/watch" || path.startsWith("/v1/watch/") || path === "/v1/test-alert" || path === "/v1/device-token";
+      if (needs && !sess) return j(401, { error: "unauthorized" });
+
+      if (path === "/v1/watches" && method === "GET") return j(200, { watches: await store.listWatches(sess.address) });
+
+      if (path === "/v1/watch" && method === "POST") {
+        let b;
+        try { b = await request.json(); } catch { return j(400, { error: "bad_json" }); }
+        if (!b || !validMint(b.mint)) return j(400, { error: "bad_mint" });
+        if ((await store.countWatches(sess.address)) >= MAX_WATCHES) return j(429, { error: "watch_limit" });
+        const p = await cg.get("/onchain/networks/" + NET + "/tokens/" + b.mint + "/pools");
+        if (!p.ok) return j(502, { error: "upstream" });
+        const pools = parseTokenPools(p.json);
+        if (!pools.length) return j(404, { error: "no_pool" });
+        await store.addWatch(sess.address, b.mint, pools[0].address, pools[0].name || null);
+        return j(200, { ok: true, mint: b.mint, pool: pools[0].address });
+      }
+
+      const dm = /^\/v1\/watch\/([^/]+)$/.exec(path);
+      if (dm && method === "DELETE") {
+        await store.removeWatch(sess.address, decodeURIComponent(dm[1]));
+        return j(200, { ok: true });
+      }
+
+      if (path === "/v1/device-token" && method === "POST") {
+        let b;
+        try { b = await request.json(); } catch { return j(400, { error: "bad_json" }); }
+        if (!b || typeof b.fcmToken !== "string" || !b.fcmToken || b.fcmToken.length > 4096) return j(400, { error: "bad_request" });
+        await store.upsertDevice(sess.address, b.fcmToken, now());
+        return j(200, { ok: true });
+      }
+
+      if (path === "/v1/test-alert" && method === "POST") {
+        const d = await store.getDevice(sess.address);
+        if (!d) return j(404, { error: "no_device" });
+        const r = await push.send(d.fcmToken, { title: "Test alert", body: "This is what a real alert looks like. Your phone is set up.", data: { kind: "test" } });
+        return r.ok ? j(200, { sent: true }) : j(502, { error: "push_failed", unregistered: !!r.unregistered });
+      }
+
+      return j(404, { error: "not_found" });
+    } catch (e) {
+      return j(500, { error: "internal" });
+    }
+  };
+}

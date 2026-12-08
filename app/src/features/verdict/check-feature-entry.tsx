@@ -1,0 +1,125 @@
+import Ionicons from '@expo/vector-icons/Ionicons'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import * as Clipboard from 'expo-clipboard'
+import { useLocalSearchParams, useRouter } from 'expo-router'
+import { useShareIntentContext } from 'expo-share-intent'
+import { Button } from 'heroui-native/button'
+import { Input } from 'heroui-native/input'
+import { useEffect, useState } from 'react'
+import { Text, View } from 'react-native'
+
+import { api, ApiError } from '@/features/api/client'
+import { useSession } from '@/features/api/session'
+import { ShellUiPage } from '@/features/shell/ui/shell-ui-page'
+import { CoingeckoAttribution } from '@/features/ui/attribution'
+import { extractMint } from '@/features/verdict/parse-token'
+import { VerdictCard } from '@/features/verdict/verdict-card'
+
+export function CheckFeatureEntry() {
+  const params = useLocalSearchParams<{ mint?: string }>()
+  const router = useRouter()
+  const qc = useQueryClient()
+  const session = useSession()
+  const { hasShareIntent, shareIntent, resetShareIntent } = useShareIntentContext()
+  const [input, setInput] = useState('')
+  const [mint, setMint] = useState<string | null>(null)
+  const [note, setNote] = useState<string | null>(null)
+
+  function submit(text: string) {
+    const m = extractMint(text)
+    if (!m) {
+      setMint(null)
+      setNote('No Solana token address found in that text.')
+      return
+    }
+    setNote(null)
+    setInput(m)
+    setMint(m)
+  }
+
+  useEffect(() => {
+    if (hasShareIntent) {
+      submit(shareIntent.text ?? shareIntent.webUrl ?? '')
+      resetShareIntent()
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hasShareIntent])
+
+  useEffect(() => {
+    if (params.mint) submit(String(params.mint))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [params.mint])
+
+  const verdict = useQuery({
+    queryKey: ['verdict', mint],
+    queryFn: () => api.verdict(mint as string),
+    enabled: !!mint,
+    retry: 1,
+  })
+
+  const watch = useQuery({ queryKey: ['watches', session?.address], queryFn: api.watches, enabled: !!session })
+  const watching = !!watch.data?.watches.some((w) => w.mint === mint)
+
+  async function toggleWatch() {
+    if (!mint) return
+    try {
+      if (watching) await api.unwatch(mint)
+      else await api.watch(mint)
+      await qc.invalidateQueries({ queryKey: ['watches'] })
+    } catch (e) {
+      setNote(e instanceof ApiError ? e.message : 'Could not update the watchlist.')
+    }
+  }
+
+  return (
+    <ShellUiPage>
+      <View className="gap-1 pt-2">
+        <Text className="text-2xl font-bold text-neutral-900 dark:text-white">Check a token</Text>
+        <Text className="text-base text-neutral-600 dark:text-neutral-300">Share any Solana token to Exit Window, or paste its address.</Text>
+      </View>
+      <View className="gap-3">
+        <Input autoCapitalize="none" autoCorrect={false} onChangeText={setInput} placeholder="Token address or link" value={input} testID="token-input" />
+        <View className="flex-row gap-3">
+          <View className="flex-1">
+            <Button
+              variant="outline"
+              onPress={async () => {
+                const t = await Clipboard.getStringAsync()
+                setInput(t)
+                submit(t)
+              }}
+            >
+              Paste
+            </Button>
+          </View>
+          <View className="flex-1">
+            <Button onPress={() => submit(input)} testID="check-button">
+              Check
+            </Button>
+          </View>
+        </View>
+      </View>
+      {note ? <Text className="text-base text-red-600">{note}</Text> : null}
+      {verdict.isFetching ? <Text className="text-base text-neutral-500">Reading the chain data...</Text> : null}
+      {verdict.error && !verdict.isFetching ? <Text className="text-base text-red-600">{verdict.error instanceof ApiError ? verdict.error.message : 'Could not load this token.'}</Text> : null}
+      {verdict.data && !verdict.isFetching ? (
+        <>
+          <VerdictCard verdict={verdict.data} />
+          {session ? (
+            <Button variant={watching ? 'outline' : 'primary'} onPress={() => void toggleWatch()} testID="watch-button">
+              <View className="flex-row items-center gap-2">
+                <Ionicons name={watching ? 'notifications-off-outline' : 'notifications-outline'} size={18} color={watching ? '#6B7280' : '#FFFFFF'} />
+                <Button.Label>{watching ? 'Stop watching' : 'Watch this token'}</Button.Label>
+              </View>
+            </Button>
+          ) : (
+            <Button variant="outline" onPress={() => router.navigate('/wallet')}>
+              Turn on alerts in the Wallet tab to watch this token
+            </Button>
+          )}
+        </>
+      ) : null}
+      <CoingeckoAttribution />
+    </ShellUiPage>
+  )
+}

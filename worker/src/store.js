@@ -1,0 +1,66 @@
+// D1-backed store. Same method names as the in-memory store used in tests.
+export function d1Store(db, nowFn = Date.now) {
+  return {
+    async issueNonce(nonce, exp) {
+      await db.batch([db.prepare("DELETE FROM nonces WHERE exp < ?").bind(nowFn() - 3_600_000), db.prepare("INSERT INTO nonces (nonce, exp) VALUES (?, ?)").bind(nonce, exp)]);
+    },
+    async consumeNonce(nonce, now) {
+      const r = await db.prepare("UPDATE nonces SET used = 1 WHERE nonce = ? AND used = 0 AND exp >= ?").bind(nonce, now).run();
+      return r.meta.changes === 1;
+    },
+    async upsertDevice(address, fcmToken, now) {
+      await db.prepare("INSERT INTO devices (address, fcm_token, updated_at) VALUES (?, ?, ?) ON CONFLICT(address) DO UPDATE SET fcm_token = excluded.fcm_token, updated_at = excluded.updated_at").bind(address, fcmToken, now).run();
+    },
+    async getDevice(address) {
+      const r = await db.prepare("SELECT address, fcm_token FROM devices WHERE address = ?").bind(address).first();
+      return r ? { address: r.address, fcmToken: r.fcm_token } : null;
+    },
+    async addWatch(address, mint, pool, label) {
+      await db.prepare("INSERT INTO watches (address, mint, pool, label, created_at) VALUES (?, ?, ?, ?, ?) ON CONFLICT(address, mint) DO UPDATE SET pool = excluded.pool, label = excluded.label").bind(address, mint, pool, label, nowFn()).run();
+    },
+    async removeWatch(address, mint) {
+      await db.prepare("DELETE FROM watches WHERE address = ? AND mint = ?").bind(address, mint).run();
+    },
+    async listWatches(address) {
+      const r = await db.prepare("SELECT mint, pool, label FROM watches WHERE address = ? ORDER BY created_at DESC").bind(address).all();
+      return r.results;
+    },
+    async countWatches(address) {
+      const r = await db.prepare("SELECT COUNT(*) AS n FROM watches WHERE address = ?").bind(address).first();
+      return r ? r.n : 0;
+    },
+    async watchedPools() {
+      const r = await db.prepare("SELECT w.pool AS pool, w.mint AS mint, d.address AS address, d.fcm_token AS token FROM watches w JOIN devices d ON d.address = w.address").all();
+      const m = new Map();
+      for (const row of r.results) {
+        const key = row.pool;
+        if (!m.has(key)) m.set(key, { pool: row.pool, mint: row.mint, devices: [] });
+        m.get(key).devices.push({ address: row.address, fcmToken: row.token });
+      }
+      return [...m.values()];
+    },
+    async getState(pool) {
+      const r = await db.prepare("SELECT json FROM pool_state WHERE pool = ?").bind(pool).first();
+      return r ? JSON.parse(r.json) : null;
+    },
+    async putState(pool, state) {
+      await db.prepare("INSERT INTO pool_state (pool, json, updated_at) VALUES (?, ?, ?) ON CONFLICT(pool) DO UPDATE SET json = excluded.json, updated_at = excluded.updated_at").bind(pool, JSON.stringify(state), nowFn()).run();
+    },
+    async repoint(from, to) {
+      await db.batch([db.prepare("UPDATE watches SET pool = ? WHERE pool = ?").bind(to, from), db.prepare("DELETE FROM pool_state WHERE pool = ?").bind(from)]);
+    },
+    async dropToken(token) {
+      await db.prepare("DELETE FROM devices WHERE fcm_token = ?").bind(token).run();
+    },
+    async getHolders(mint) {
+      const r = await db.prepare("SELECT json FROM holders WHERE mint = ?").bind(mint).first();
+      return r ? JSON.parse(r.json) : null;
+    },
+    async putHolders(mint, list) {
+      await db.prepare("INSERT INTO holders (mint, json, updated_at) VALUES (?, ?, ?) ON CONFLICT(mint) DO UPDATE SET json = excluded.json, updated_at = excluded.updated_at").bind(mint, JSON.stringify(list), nowFn()).run();
+    },
+    async logAlert(a) {
+      await db.prepare("INSERT INTO alert_log (at, mint, pool, kind, body) VALUES (?, ?, ?, ?, ?)").bind(nowFn(), a.mint || null, a.pool || null, a.kind, a.body || null).run();
+    },
+  };
+}

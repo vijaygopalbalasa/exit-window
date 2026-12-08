@@ -1,0 +1,12 @@
+title = "exit-window"
+[extend]
+useDefault = true
+
+# Recorded public API responses (transaction signatures, pool ids) look like keys to the entropy rule.
+# worker/test/fcm.test.js builds a throwaway RSA key at runtime; no key is stored.
+[allowlist]
+description = "recorded public fixtures and a runtime-generated test key"
+paths = [
+  '''worker/test/fixtures/.*\.json''',
+  '''worker/test/fcm\.test\.js''',
+]

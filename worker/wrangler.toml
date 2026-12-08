@@ -1,0 +1,15 @@
+name = "old-worker"
+main = "src/index.js"
+compatibility_date = "2026-11-01"
+
+[vars]
+SIWS_DOMAIN = "exitwindow.app"
+
+[triggers]
+crons = ["* * * * *"]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "lookout"
+database_id = "c5a9d4a7-5434-4613-a864-f9c351c61484"
+migrations_dir = "migrations"

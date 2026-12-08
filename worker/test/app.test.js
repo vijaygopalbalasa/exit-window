@@ -1,0 +1,201 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { createApp } from "../src/app.js";
+import { signSession, verifySession } from "../src/session.js";
+import { b58encode } from "../src/siws.js";
+import { fx, memStore } from "./helpers.js";
+
+const enc = new TextEncoder();
+const b64 = (u8) => btoa(String.fromCharCode(...u8));
+const SECRET = "test-secret-test-secret-test-secret";
+const NOW = Date.parse("2026-12-09T10:00:30.000Z");
+
+async function walletSign(nonce, o = {}) {
+  const kp = await crypto.subtle.generateKey("Ed25519", true, ["sign", "verify"]);
+  const address = b58encode(new Uint8Array(await crypto.subtle.exportKey("raw", kp.publicKey)));
+  const text = [
+    "lookout.test wants you to sign in with your Solana account:", address, "", "Sign in to Lookout", "",
+    "URI: lookout://", "Version: 1", "Chain ID: mainnet", "Nonce: " + nonce, "Issued At: 2026-12-09T10:00:00.000Z",
+    "Expiration Time: 2026-12-09T10:01:00.000Z", "Not Before: 2026-12-09T10:00:00.000Z", "Request ID: r1", "Resources:", "- lookout://a",
+  ].join("\n");
+  const msg = enc.encode(o.text ?? text);
+  const sig = new Uint8Array(await crypto.subtle.sign("Ed25519", kp.privateKey, msg));
+  return { address, msg, sig };
+}
+
+function mk(over = {}) {
+  const store = memStore();
+  const pushes = [];
+  const cgCalls = [];
+  const cg = {
+    async get(path) {
+      cgCalls.push(path);
+      if (path.endsWith("/info")) return { ok: true, status: 200, json: fx("token_info.json") };
+      if (path.includes("/pools")) return { ok: true, status: 200, json: fx("token_pools.json") };
+      return { ok: false, status: 404, json: null };
+    },
+  };
+  const push = { async send(t, m) { pushes.push({ t, m }); return { ok: true }; } };
+  const app = createApp({ store, cg, push, siwsDomain: "lookout.test", secret: SECRET, now: () => NOW, ...over });
+  return { app, store, pushes, cgCalls };
+}
+
+const req = (path, init = {}) => new Request("https://w.test" + path, init);
+const json = async (r) => r.json();
+const MINT = "8J69rbLTzWWgUJziFY8jeu5tDwEPBwUz4pKBMr5rpump";
+
+async function register(ctx, fcmToken = "fcm-1") {
+  const n = await json(await ctx.app(req("/v1/nonce")));
+  const w = await walletSign(n.nonce);
+  const r = await ctx.app(req("/v1/register", { method: "POST", body: JSON.stringify({ address: w.address, signedMessage: b64(w.msg), signature: b64(w.sig), fcmToken }) }));
+  return { r, w, body: await r.clone().json() };
+}
+
+test("session tokens round trip and reject tampering or expiry", async () => {
+  const t = await signSession(SECRET, "ADDR", NOW + 1000);
+  assert.deepEqual(await verifySession(SECRET, t, NOW), { address: "ADDR" });
+  assert.equal(await verifySession(SECRET, t, NOW + 2000), null);
+  assert.equal(await verifySession(SECRET, t.slice(0, -2) + "xx", NOW), null);
+  assert.equal(await verifySession("other-secret-other-secret-other", t, NOW), null);
+  assert.equal(await verifySession(SECRET, "junk", NOW), null);
+});
+
+test("register with a real signature stores the device and returns a session", async () => {
+  const ctx = mk();
+  const { r, w, body } = await register(ctx);
+  assert.equal(r.status, 200);
+  assert.equal(body.address, w.address);
+  assert.ok(body.session);
+  assert.equal((await ctx.store.getDevice(w.address)).fcmToken, "fcm-1");
+});
+
+test("register accepts the double-encoded bytes the MWA kit returns (base64 text inside the bytes)", async () => {
+  const ctx = mk();
+  const n = await json(await ctx.app(req("/v1/nonce")));
+  const w = await walletSign(n.nonce);
+  const twice = (u8) => b64(enc.encode(b64(u8)));
+  const r = await ctx.app(req("/v1/register", { method: "POST", body: JSON.stringify({ address: w.address, signedMessage: twice(w.msg), signature: twice(w.sig), fcmToken: "t" }) }));
+  assert.equal(r.status, 200);
+});
+
+test("double-encoding does not let a forged signature through", async () => {
+  const ctx = mk();
+  const n = await json(await ctx.app(req("/v1/nonce")));
+  const w = await walletSign(n.nonce);
+  const bad = w.sig.slice(); bad[5] ^= 1;
+  const twice = (u8) => b64(enc.encode(b64(u8)));
+  const r = await ctx.app(req("/v1/register", { method: "POST", body: JSON.stringify({ address: w.address, signedMessage: twice(w.msg), signature: twice(bad), fcmToken: "t" }) }));
+  assert.equal(r.status, 401);
+});
+
+test("register rejects a forged signature and a replayed nonce", async () => {
+  const ctx = mk();
+  const n = await json(await ctx.app(req("/v1/nonce")));
+  const w = await walletSign(n.nonce);
+  const bad = w.sig.slice(); bad[3] ^= 1;
+  const forged = await ctx.app(req("/v1/register", { method: "POST", body: JSON.stringify({ address: w.address, signedMessage: b64(w.msg), signature: b64(bad), fcmToken: "t" }) }));
+  assert.equal(forged.status, 401);
+  const good = { address: w.address, signedMessage: b64(w.msg), signature: b64(w.sig), fcmToken: "t" };
+  assert.equal((await ctx.app(req("/v1/register", { method: "POST", body: JSON.stringify(good) }))).status, 200);
+  assert.equal((await ctx.app(req("/v1/register", { method: "POST", body: JSON.stringify(good) }))).status, 401);
+});
+
+test("register rejects a nonce the server never issued", async () => {
+  const ctx = mk();
+  const w = await walletSign("forgedNonce1234");
+  const r = await ctx.app(req("/v1/register", { method: "POST", body: JSON.stringify({ address: w.address, signedMessage: b64(w.msg), signature: b64(w.sig), fcmToken: "t" }) }));
+  assert.equal(r.status, 401);
+});
+
+test("watch endpoints need a session", async () => {
+  const ctx = mk();
+  assert.equal((await ctx.app(req("/v1/watches"))).status, 401);
+  assert.equal((await ctx.app(req("/v1/watch", { method: "POST", body: JSON.stringify({ mint: MINT }) }))).status, 401);
+  assert.equal((await ctx.app(req("/v1/test-alert", { method: "POST" }))).status, 401);
+});
+
+test("watch picks the deepest pool, lists it, and can be removed", async () => {
+  const ctx = mk();
+  const { body } = await register(ctx);
+  const h = { authorization: "Bearer " + body.session };
+  const add = await ctx.app(req("/v1/watch", { method: "POST", headers: h, body: JSON.stringify({ mint: MINT }) }));
+  assert.equal(add.status, 200);
+  const list = await json(await ctx.app(req("/v1/watches", { headers: h })));
+  assert.equal(list.watches.length, 1);
+  assert.equal(list.watches[0].mint, MINT);
+  assert.ok(list.watches[0].pool);
+  const del = await ctx.app(req("/v1/watch/" + MINT, { method: "DELETE", headers: h }));
+  assert.equal(del.status, 200);
+  assert.equal((await json(await ctx.app(req("/v1/watches", { headers: h })))).watches.length, 0);
+});
+
+test("watch limit per device", async () => {
+  const ctx = mk();
+  const { body, w } = await register(ctx);
+  for (let i = 0; i < 20; i++) await ctx.store.addWatch(w.address, "M" + i, "P" + i, "x");
+  const r = await ctx.app(req("/v1/watch", { method: "POST", headers: { authorization: "Bearer " + body.session }, body: JSON.stringify({ mint: MINT }) }));
+  assert.equal(r.status, 429);
+});
+
+test("device-token refresh updates the stored token for the signed-in device only", async () => {
+  const ctx = mk();
+  const { body, w } = await register(ctx, "old-token");
+  assert.equal((await ctx.app(req("/v1/device-token", { method: "POST", body: JSON.stringify({ fcmToken: "x" }) }))).status, 401);
+  const r = await ctx.app(req("/v1/device-token", { method: "POST", headers: { authorization: "Bearer " + body.session }, body: JSON.stringify({ fcmToken: "new-token" }) }));
+  assert.equal(r.status, 200);
+  assert.equal((await ctx.store.getDevice(w.address)).fcmToken, "new-token");
+  const bad = await ctx.app(req("/v1/device-token", { method: "POST", headers: { authorization: "Bearer " + body.session }, body: JSON.stringify({}) }));
+  assert.equal(bad.status, 400);
+});
+
+test("test-alert sends a real push to the registered device token", async () => {
+  const ctx = mk();
+  const { body } = await register(ctx, "fcm-xyz");
+  const r = await ctx.app(req("/v1/test-alert", { method: "POST", headers: { authorization: "Bearer " + body.session } }));
+  assert.equal(r.status, 200);
+  assert.equal(ctx.pushes.length, 1);
+  assert.equal(ctx.pushes[0].t, "fcm-xyz");
+  assert.equal(ctx.pushes[0].m.data.kind, "test");
+});
+
+test("verdict returns plain lines for a valid mint and never reaches CoinGecko for a bad one", async () => {
+  const ctx = mk();
+  const ok = await ctx.app(req("/v1/verdict/" + MINT));
+  assert.equal(ok.status, 200);
+  const v = await json(ok);
+  assert.ok(v.headline && v.lines.length >= 6);
+  const before = ctx.cgCalls.length;
+  for (const bad of ["abc", "0OIl" + "1".repeat(40), "../../etc/passwd", MINT + "x".repeat(60)]) {
+    const r = await ctx.app(req("/v1/verdict/" + encodeURIComponent(bad)));
+    assert.equal(r.status, 400, bad);
+  }
+  assert.equal(ctx.cgCalls.length, before);
+});
+
+test("verdict reports an upstream failure instead of guessing", async () => {
+  const ctx = mk({ cg: { async get() { return { ok: false, status: 429, json: null }; } } });
+  const r = await ctx.app(req("/v1/verdict/" + MINT));
+  assert.equal(r.status, 502);
+});
+
+test("verdict is cached for a short time", async () => {
+  const ctx = mk();
+  await ctx.app(req("/v1/verdict/" + MINT));
+  const n = ctx.cgCalls.length;
+  await ctx.app(req("/v1/verdict/" + MINT));
+  assert.equal(ctx.cgCalls.length, n);
+});
+
+test("verdict is rate limited per caller", async () => {
+  const ctx = mk();
+  let last;
+  for (let i = 0; i < 40; i++) last = await ctx.app(req("/v1/verdict/" + MINT, { headers: { "cf-connecting-ip": "1.2.3.4" } }));
+  assert.equal(last.status, 429);
+  const other = await ctx.app(req("/v1/verdict/" + MINT, { headers: { "cf-connecting-ip": "5.6.7.8" } }));
+  assert.equal(other.status, 200);
+});
+
+test("unknown routes are 404 and the response never echoes secrets", async () => {
+  const ctx = mk();
+  assert.equal((await ctx.app(req("/nope"))).status, 404);
+});

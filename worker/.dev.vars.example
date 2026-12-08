@@ -1,0 +1,4 @@
+# copy to .dev.vars (gitignored) for local wrangler dev
+SESSION_SECRET=change-me
+FCM_SERVICE_ACCOUNT={"project_id":"...","client_email":"...","private_key":"...","token_uri":"https://oauth2.googleapis.com/token"}
+CG_API_KEY=

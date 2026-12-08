@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "716381217403",
+    "project_id": "exit-window-h0r3z",
+    "storage_bucket": "exit-window-h0r3z.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:716381217403:android:e175e995f4ecf7799478de",
+        "android_client_info": {
+          "package_name": "app.longtail.seeker"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "YOUR_FIREBASE_WEB_API_KEY"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

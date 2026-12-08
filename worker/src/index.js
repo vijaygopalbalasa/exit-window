@@ -1,0 +1,32 @@
+import { createApp } from "./app.js";
+import { d1Store } from "./store.js";
+import { makeCg } from "./coingecko.js";
+import { makeFcm } from "./fcm.js";
+import { tick } from "./watcher.js";
+
+function deps(env) {
+  const store = d1Store(env.DB);
+  const cg = makeCg({ base: env.CG_BASE || undefined, header: env.CG_HEADER || undefined, key: env.CG_API_KEY });
+  let fcm = null;
+  const push = {
+    async send(token, msg) {
+      if (!env.FCM_SERVICE_ACCOUNT) return { ok: false, status: 0, error: "push_not_configured" };
+      fcm = fcm || makeFcm({ serviceAccount: JSON.parse(env.FCM_SERVICE_ACCOUNT) });
+      return fcm.send(token, msg);
+    },
+  };
+  return { store, cg, push };
+}
+
+export default {
+  async fetch(request, env) {
+    const d = deps(env);
+    return createApp({ ...d, siwsDomain: env.SIWS_DOMAIN, secret: env.SESSION_SECRET })(request);
+  },
+  async scheduled(controller, env) {
+    const d = deps(env);
+    const when = new Date(controller.scheduledTime);
+    const summary = await tick({ ...d, now: when.getTime(), holders: when.getUTCMinutes() % 5 === 0 });
+    console.log(JSON.stringify({ tick: when.toISOString(), ...summary }));
+  },
+};
