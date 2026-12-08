@@ -49,7 +49,7 @@ Findings from real data that shaped the design:
 
 ## Status, plainly
 
-Working: share-sheet and paste intake, verdict card, MWA connect, SIWS registration, watch list, push delivery (FCM), test alert, three example tokens, server watcher with liquidity, holder and sell-pressure signals. Not built: tapping an alert to sell through Jupiter, Seeker Genesis token badge. Mainnet data only; the app never moves funds.
+Working: share-sheet and paste intake, verdict card, MWA connect, SIWS registration, watch list, push delivery (FCM), test alert, three example tokens, server watcher with liquidity, holder and sell-pressure signals. Also built: when a wallet is connected and holds the token you are looking at (for example after tapping an alert), "Sell all on Jupiter" gets a quote for SOL, shows it, and only after you confirm hands the swap to your wallet to approve through Mobile Wallet Adapter. It is mainnet only. The quote and transaction checks are unit tested; the full sale has not been executed with real funds by us. The wallet card shows a "Seeker verified" chip when the wallet holds the Seeker Genesis Token (read onchain through the official `@solana-mobile/skr-genesis-token` package). Exit Window never holds keys or moves funds on its own.
 
 ## Repo layout
 

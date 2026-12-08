@@ -1,0 +1,51 @@
+# Solana dApp Store listing draft for Exit Window.
+# Not submitted. Publishing needs a publisher keypair, a storage provider and a small SOL fee: the owner's steps.
+# Fill the `address` fields after `dapp-store create publisher` and `dapp-store create app`.
+publisher:
+  name: Vijay Gopal
+  website: https://github.com/vijaygopalbalasa/exit-window
+  email: ""
+app:
+  name: Exit Window
+  android_package: app.longtail.seeker
+  urls:
+    license_url: https://github.com/vijaygopalbalasa/exit-window/blob/main/app/LICENSE
+    copyright_url: https://github.com/vijaygopalbalasa/exit-window
+    privacy_policy_url: https://github.com/vijaygopalbalasa/exit-window/blob/main/PRIVACY.md
+    website: https://github.com/vijaygopalbalasa/exit-window
+release:
+  catalog:
+    en-US:
+      name: Exit Window
+      short_description: Share a Solana token, get a plain verdict in seconds. Watch it and get warned.
+      long_description: |
+        Share any Solana token to Exit Window from X, Telegram, Phantom or Jupiter and read a plain verdict:
+        can more be minted, can wallets be frozen, how much real liquidity there is, how concentrated the
+        holders are, and how the last hour of trades looks. Watch a token with a wallet sign-in (an empty
+        wallet works) and your phone gets a push alert when liquidity leaves, big holders sell, or selling
+        spikes. If you hold the token, one tap prepares a sell on Jupiter that your wallet approves.
+        Data by Coingecko API.
+      new_in_version: First release.
+  files:
+    - purpose: icon
+      uri: ./icon-512.png
+    - purpose: screenshot
+      uri: ../docs/screens/1-established.png
+    - purpose: screenshot
+      uri: ../docs/screens/2-risky.png
+    - purpose: screenshot
+      uri: ../docs/screens/3-alert.png
+    - purpose: install
+      uri: ../dist/exit-window.apk
+  android_details:
+    android_package: app.longtail.seeker
+    min_sdk: 24
+    version: "1.0.0"
+    version_code: 1
+    locales: [en-US]
+    permissions: [android.permission.INTERNET, android.permission.POST_NOTIFICATIONS]
+solana_mobile_dapp_publisher_portal:
+  testing_instructions: |
+    Install on a Seeker or an Android device with a Mobile Wallet Adapter wallet. Tap an example token on the first
+    screen to read a verdict. In the Wallet tab connect and tap Turn on alerts, approve the sign-in, then use
+    Send test alert on the Watching tab. No funds are needed.

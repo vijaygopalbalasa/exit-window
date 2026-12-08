@@ -3,12 +3,14 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import * as Clipboard from 'expo-clipboard'
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useShareIntentContext } from 'expo-share-intent'
+import { useMobileWallet } from '@wallet-ui/react-native-kit'
 import { Button } from 'heroui-native/button'
 import { Input } from 'heroui-native/input'
 import { useEffect, useState } from 'react'
 import { Text, View } from 'react-native'
 
 import { api, ApiError } from '@/features/api/client'
+import { SellCard } from '@/features/sell/sell-card'
 import { useSession } from '@/features/api/session'
 import { ShellUiPage } from '@/features/shell/ui/shell-ui-page'
 import { CoingeckoAttribution } from '@/features/ui/attribution'
@@ -24,6 +26,7 @@ export function CheckFeatureEntry() {
   const router = useRouter()
   const qc = useQueryClient()
   const session = useSession()
+  const wallet = useMobileWallet()
   const { hasShareIntent, shareIntent, resetShareIntent } = useShareIntentContext()
   const [input, setInput] = useState('')
   const [mint, setMint] = useState<string | null>(null)
@@ -142,6 +145,7 @@ export function CheckFeatureEntry() {
       {verdict.data && !verdict.isFetching ? (
         <>
           <VerdictCard verdict={verdict.data} />
+          {wallet.account && mint ? <SellCard account={wallet.account} mint={mint} wallet={wallet} /> : null}
           {session ? (
             <Button variant={watching ? 'outline' : 'primary'} onPress={() => void toggleWatch()} testID="watch-button">
               <View className="flex-row items-center gap-2">

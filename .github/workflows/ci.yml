@@ -29,3 +29,4 @@ jobs:
       - run: cd app && npm audit signatures
         continue-on-error: true
       - run: cd app && npx tsc --noEmit
+      - run: cd app && node --test src/features/sell/jupiter.test.ts src/features/verdict/parse-token.test.ts
