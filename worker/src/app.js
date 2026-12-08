@@ -122,6 +122,25 @@ export function createApp({ store, cg, push, siwsDomain, secret, now = Date.now,
     return "ok";
   }
 
+  // Last 3 hours of 5-minute closes for the main pool. Cached 5 minutes per pool; a failure just leaves the chart out.
+  const sparkCache = new Map();
+  async function sparkline(pool) {
+    const hit = sparkCache.get(pool);
+    if (hit && now() - hit.at < 5 * 60_000) return hit.value;
+    const r = await cg.get("/onchain/networks/" + NET + "/pools/" + pool + "/ohlcv/minute?aggregate=5&limit=36");
+    let value = null;
+    const list = r.ok && r.json && r.json.data && r.json.data.attributes && r.json.data.attributes.ohlcv_list;
+    if (Array.isArray(list) && list.length >= 2) {
+      const closes = [...list].sort((a, b) => a[0] - b[0]).map((c) => Number(c[4])).filter((x) => Number.isFinite(x));
+      if (closes.length >= 2) value = closes;
+    }
+    if (!r.budget) {
+      sparkCache.set(pool, { at: now(), value });
+      if (sparkCache.size > 500) sparkCache.clear();
+    }
+    return value;
+  }
+
   async function fetchVerdict(mint, ip) {
     const hit = verdictCache.get(mint);
     if (hit && now() - hit.at < (hit.value.notFound ? NEGATIVE_TTL_MS : VERDICT_TTL_MS)) return hit.value;
@@ -137,7 +156,9 @@ export function createApp({ store, cg, push, siwsDomain, secret, now = Date.now,
     if (!parsed) return { upstream: true };
     const plist = parseTokenPools(pools.json);
     if ((await withDepth(plist)) === "busy") return { busy: true };
-    const value = { verdict: buildVerdict({ info: parsed, pools: plist, now: now() }) };
+    const verdict = buildVerdict({ info: parsed, pools: plist, now: now() });
+    if (verdict.market && verdict.pool) verdict.market.spark = await sparkline(verdict.pool);
+    const value = { verdict };
     verdictCache.set(mint, { at: now(), value });
     if (verdictCache.size > 500) verdictCache.clear();
     return value;

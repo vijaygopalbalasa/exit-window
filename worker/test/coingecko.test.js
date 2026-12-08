@@ -49,3 +49,12 @@ test("the exact multi-pool path the watcher builds is allowed", async () => {
   assert.equal((await cg.get("/onchain/networks/solana/pools/multi/" + addrs + MULTI_QUERY)).ok, true);
   assert.equal(calls.length, 1);
 });
+
+test("the OHLCV path for a pool is allowed, other pool paths are not", async () => {
+  const calls = [];
+  const cg = makeCg({ key: "k", fetchFn: async (u) => { calls.push(u); return { ok: true, status: 200, json: async () => ({}) }; } });
+  const pool = "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263";
+  assert.equal((await cg.get("/onchain/networks/solana/pools/" + pool + "/ohlcv/minute?aggregate=5&limit=36")).ok, true);
+  assert.equal((await cg.get("/onchain/networks/solana/pools/" + pool + "/trades")).status, 400);
+  assert.equal((await cg.get("/onchain/networks/solana/pools/" + pool + "/ohlcv/minute?aggregate=5&limit=36&x=../")).status, 400);
+});

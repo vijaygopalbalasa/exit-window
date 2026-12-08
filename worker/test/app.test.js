@@ -316,7 +316,7 @@ test("verdict confirms real liquidity from the quote side of the pools (pools/mu
   const v = await json(await ctx.app(req("/v1/verdict/" + MINT)));
   const multi = seen.find((p) => p.includes("/pools/multi/"));
   assert.ok(multi && multi.includes("include_composition=true"));
-  assert.equal(v.lines.find((l) => l.id === "liquidity").level, "bad"); // $25 of real liquidity
+  assert.equal(v.checks.find((l) => l.id === "liquidity").level, "bad"); // $25 of real liquidity
 });
 
 test("test-alert carries a real token to open: the first watched token, else the newest fresh one", async () => {
@@ -366,4 +366,44 @@ test("behind the Vercel proxy the client IP comes from x-client-ip, but only wit
   assert.equal((await via(mints[0], "9.9.9.78", "wrong")).status, 200); // cached mint, free
   const again = await ctx.app(req("/v1/verdict/" + "EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm", { headers: { "cf-connecting-ip": "76.76.21.1", "x-exit-proxy-secret": "wrong", "x-client-ip": "9.9.9.79" } }));
   assert.equal(again.status, 429); // spoofing x-client-ip did not give a fresh share
+});
+
+test("verdict carries a sparkline from the main pool's OHLCV, cached for 5 minutes", async () => {
+  let ohlcv = 0;
+  const base = mk().cgCalls; void base;
+  const pools = JSON.parse(JSON.stringify(fx("token_pools.json")));
+  const valid = "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263";
+  pools.data.forEach((d) => { d.attributes.address = valid; });
+  pools.data = pools.data.slice(0, 1);
+  const cg = { async get(p) {
+    if (p.endsWith("/info")) return { ok: true, status: 200, json: fx("token_info.json") };
+    if (p.includes("/ohlcv/")) { ohlcv++; return { ok: true, status: 200, json: { data: { attributes: { ohlcv_list: [[1000, 1, 2, 1, 1.5, 9], [1300, 1.5, 2, 1, 1.2, 9], [1600, 1.2, 2, 1, 1.8, 9]] } } } }; }
+    if (p.includes("/pools/multi/")) return { ok: true, status: 200, json: { data: [{ attributes: { address: valid, quote_token_liquidity_usd: "100000" } }] } };
+    if (p.includes("/pools")) return { ok: true, status: 200, json: pools };
+    return { ok: false, status: 404, json: null };
+  } };
+  let t = NOW;
+  const ctx = mk({ cg, now: () => t });
+  const v = await json(await ctx.app(req("/v1/verdict/" + MINT)));
+  assert.deepEqual(v.market.spark, [1.5, 1.2, 1.8]); // oldest first
+  assert.ok(Number.isFinite(v.market.priceUsd));
+  t += 61_000;
+  await ctx.app(req("/v1/verdict/" + MINT));
+  assert.equal(ohlcv, 1);
+  t += 5 * 60_000;
+  await ctx.app(req("/v1/verdict/" + MINT));
+  assert.equal(ohlcv, 2);
+});
+
+test("a failed OHLCV call leaves out the sparkline but still answers", async () => {
+  const cg = { async get(p) {
+    if (p.endsWith("/info")) return { ok: true, status: 200, json: fx("token_info.json") };
+    if (p.includes("/ohlcv/")) return { ok: false, status: 500, json: null };
+    if (p.includes("/pools")) return { ok: true, status: 200, json: fx("token_pools.json") };
+    return { ok: false, status: 404, json: null };
+  } };
+  const ctx = mk({ cg });
+  const r = await ctx.app(req("/v1/verdict/" + MINT));
+  assert.equal(r.status, 200);
+  assert.equal((await json(r)).market.spark, null);
 });

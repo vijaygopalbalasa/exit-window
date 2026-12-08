@@ -1,5 +1,5 @@
 // The only place a CoinGecko key is used. Paths are allowlisted to Solana onchain reads.
-const ALLOWED = /^\/onchain\/networks\/solana\/(tokens\/[1-9A-HJ-NP-Za-km-z]{32,44}(\/info|\/pools|\/top_holders)?|pools\/multi\/[1-9A-HJ-NP-Za-km-z,]{32,2000}|new_pools)(\?[a-z_=0-9&,]*)?$/;
+const ALLOWED = /^\/onchain\/networks\/solana\/(tokens\/[1-9A-HJ-NP-Za-km-z]{32,44}(\/info|\/pools|\/top_holders)?|pools\/multi\/[1-9A-HJ-NP-Za-km-z,]{32,2000}|pools\/[1-9A-HJ-NP-Za-km-z]{32,44}\/ohlcv\/minute|new_pools)(\?[a-z_=0-9&,]*)?$/;
 
 export function makeCg({ base = "https://pro-api.coingecko.com/api/v3", header = "x-cg-pro-api-key", key, fetchFn = fetch }) {
   return {

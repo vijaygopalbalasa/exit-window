@@ -29,6 +29,8 @@ export function parseTokenPools(json) {
         name: a.name || null,
         createdAt: a.pool_created_at || null,
         reserveUsd: n(a.reserve_in_usd),
+        priceUsd: n(a.base_token_price_usd),
+        change1h: n(a.price_change_percentage && a.price_change_percentage.h1),
         quoteLiqUsd: null, // filled from pools/multi composition; null means not confirmed
         tx: { h1: h1 ? { buys: n(h1.buys), sells: n(h1.sells) } : null },
       };
@@ -107,7 +109,8 @@ export function buildVerdict({ info, pools, now = Date.now() }) {
   }
 
   if (topAge !== null) {
-    lines.push(topAge < 24 * 3_600_000 ? L("age", "warn", "The main pool is only " + ageText(topAge) + " old.") : L("age", "ok", "The main pool is " + ageText(topAge) + " old."));
+    // A pool under 30 days old has no track record, so it never gets a green tick.
+    lines.push(topAge < 30 * 86_400_000 ? L("age", "warn", "The main pool is only " + ageText(topAge) + " old.") : L("age", "ok", "The main pool is " + ageText(topAge) + " old."));
   } else lines.push(L("age", "unknown", "Pool age is not available."));
 
   lines.push(
@@ -139,5 +142,9 @@ export function buildVerdict({ info, pools, now = Date.now() }) {
   const core = lines.filter((l) => ["mint", "freeze", "holders", "liquidity", "age"].includes(l.id));
   if (level === "ok" && core.filter((l) => l.level === "unknown").length >= 3) level = "unknown";
   const headline = { bad: "High risk", warn: "Be careful", unknown: "Not enough data", ok: "No red flags found" }[level];
-  return { level, headline, lines, token: { mint: i.mint || null, name: i.name || null, symbol: i.symbol || null, imageUrl: i.imageUrl || null }, pool: top ? top.address : null };
+  const LABEL = { mint: "mint authority", freeze: "freeze authority", honeypot: "honeypot check", holders: "holder spread", age: "pool age", liquidity: "liquidity", sells: "recent trades", score: "GT Score", dev: "creator holding" };
+  const unknown = lines.filter((l) => l.level === "unknown");
+  const shown = unknown.length ? [...lines.filter((l) => l.level !== "unknown"), L("unknown", "unknown", "No data yet for: " + unknown.map((l) => LABEL[l.id] || l.id).join(", ") + ".")] : lines;
+  const market = top ? { priceUsd: Number.isFinite(top.priceUsd) ? top.priceUsd : null, change1h: Number.isFinite(top.change1h) ? top.change1h : null, spark: null } : null;
+  return { level, headline, lines: shown, checks: lines, market, token: { mint: i.mint || null, name: i.name || null, symbol: i.symbol || null, imageUrl: i.imageUrl || null }, pool: top ? top.address : null };
 }

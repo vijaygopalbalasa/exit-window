@@ -9,7 +9,7 @@ const NOW = Date.parse("2026-12-09T12:00:00Z");
 
 const goodInfo = () => ({ ...parseInfo(fx("token_info.json")), top10Pct: 15, honeypot: "no" });
 const pool = (o = {}) => ({ address: "P", createdAt: "2026-11-01T00:00:00Z", reserveUsd: 250_000, tx: { h1: { buys: 400, sells: 380 } }, ...o, quoteLiqUsd: o.quoteLiqUsd !== undefined ? o.quoteLiqUsd : (o.reserveUsd ?? 250_000) / 2 });
-const line = (v, id) => v.lines.find((l) => l.id === id);
+const line = (v, id) => v.checks.find((l) => l.id === id);
 
 test("a mature, locked-down token has no red flags", () => {
   const v = buildVerdict({ info: goodInfo(), pools: [pool()], now: NOW });
@@ -100,4 +100,40 @@ test("parseTokenPools takes the deepest pool first", () => {
 test("ages read naturally in the singular", () => {
   const v = buildVerdict({ info: goodInfo(), pools: [pool({ createdAt: new Date(NOW - 60_000).toISOString() })], now: NOW });
   assert.match(line(v, "age").text, /only 1 minute old/);
+});
+
+test("a pool under 30 days old never reads as green", () => {
+  const v = buildVerdict({ info: { ...goodInfo(), mintAuthority: false, freezeAuthority: false, honeypot: "no", top10Pct: 10, gtScore: 90 }, pools: [pool({ createdAt: new Date(NOW - 10 * 86_400_000).toISOString() })], now: NOW });
+  assert.equal(v.level, "warn");
+  assert.equal(v.headline, "Be careful");
+  assert.equal(line(v, "age").level, "warn");
+  assert.match(line(v, "age").text, /10 days/);
+});
+
+test("a pool of 30 days or more with the same data is green", () => {
+  const v = buildVerdict({ info: { ...goodInfo(), mintAuthority: false, freezeAuthority: false, honeypot: "no", top10Pct: 10, gtScore: 90 }, pools: [pool({ createdAt: new Date(NOW - 45 * 86_400_000).toISOString() })], now: NOW });
+  assert.equal(v.level, "ok");
+});
+
+test("all unknown checks are folded into one plain line for the card, while checks keeps each", () => {
+  const i = goodInfo(); i.honeypot = "unknown"; i.top10Pct = null;
+  const v = buildVerdict({ info: i, pools: [pool({ tx: { h1: { buys: 1, sells: 1 } } })], now: NOW });
+  const unknown = v.lines.filter((l) => l.level === "unknown");
+  assert.equal(unknown.length, 1);
+  assert.match(unknown[0].text, /honeypot check/);
+  assert.match(unknown[0].text, /holder spread/);
+  assert.match(unknown[0].text, /recent trades/);
+  assert.ok(v.checks.filter((l) => l.level === "unknown").length >= 3);
+  assert.ok(v.lines.length < v.checks.length);
+});
+
+test("nothing unknown means no unknown line", () => {
+  const v = buildVerdict({ info: { ...goodInfo(), honeypot: "no" }, pools: [pool()], now: NOW });
+  assert.equal(v.lines.filter((l) => l.level === "unknown").length, 0);
+});
+
+test("price and one-hour change of the main pool ride along for the card", () => {
+  const v = buildVerdict({ info: goodInfo(), pools: [pool({ priceUsd: 0.0123, change1h: -4.2 })], now: NOW });
+  assert.equal(v.market.priceUsd, 0.0123);
+  assert.equal(v.market.change1h, -4.2);
 });

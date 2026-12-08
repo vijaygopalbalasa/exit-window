@@ -9,6 +9,7 @@ export type Verdict = {
   lines: VerdictLine[]
   token: { mint: string | null; name: string | null; symbol: string | null; imageUrl: string | null }
   pool: string | null
+  market: { priceUsd: number | null; change1h: number | null; spark: number[] | null } | null
 }
 export type Watch = { mint: string; pool: string; label: string | null }
 

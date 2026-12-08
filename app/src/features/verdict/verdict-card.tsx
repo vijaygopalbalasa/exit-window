@@ -2,6 +2,13 @@ import Ionicons from '@expo/vector-icons/Ionicons'
 import { Text, View } from 'react-native'
 
 import type { Verdict, VerdictLevel } from '@/features/api/client'
+import { SparkLine } from '@/features/verdict/spark-line'
+
+function price(p: number): string {
+  if (p >= 1) return '$' + p.toLocaleString('en-US', { maximumFractionDigits: 2 })
+  if (p >= 0.01) return '$' + p.toFixed(4)
+  return '$' + p.toPrecision(3)
+}
 
 const COLOR: Record<VerdictLevel, string> = { ok: '#16A34A', note: '#2563EB', warn: '#D97706', bad: '#DC2626', unknown: '#6B7280' }
 const ICON: Record<VerdictLevel, keyof typeof Ionicons.glyphMap> = {
@@ -25,6 +32,19 @@ export function VerdictCard({ verdict }: { verdict: Verdict }) {
           </Text>
         </View>
       </View>
+      {verdict.market && verdict.market.priceUsd !== null ? (
+        <View className="gap-2" testID="market">
+          <View className="flex-row items-baseline gap-3">
+            <Text className="text-xl font-semibold text-neutral-900 dark:text-white">{price(verdict.market.priceUsd)}</Text>
+            {verdict.market.change1h !== null ? (
+              <Text className="text-base font-medium" style={{ color: verdict.market.change1h >= 0 ? '#16A34A' : '#DC2626' }}>
+                {(verdict.market.change1h >= 0 ? '+' : '') + verdict.market.change1h.toFixed(1)}% in 1h
+              </Text>
+            ) : null}
+          </View>
+          {verdict.market.spark ? <SparkLine points={verdict.market.spark} /> : null}
+        </View>
+      ) : null}
       <View className="gap-3">
         {verdict.lines.map((l) => (
           <View key={l.id} className="flex-row items-start gap-3">
