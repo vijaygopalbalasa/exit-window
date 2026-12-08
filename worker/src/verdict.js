@@ -1,7 +1,7 @@
 // Plain-words verdict from CoinGecko token info and pool data. Every line names its source.
 // Missing data is "unknown", never a pass.
 
-const RANK = { ok: 0, unknown: 1, warn: 2, bad: 3 };
+const RANK = { ok: 0, note: 0, unknown: 1, warn: 2, bad: 3 };
 const SRC = "CoinGecko";
 
 export function parseTokenPools(json) {
@@ -38,16 +38,25 @@ const usd = (v) => "$" + Math.round(v).toLocaleString("en-US");
 export function buildVerdict({ info, pools, now = Date.now() }) {
   const lines = [];
   const i = info || {};
-  const top = pools && pools.length ? pools[0] : null;
+  let top = pools && pools.length ? pools[0] : null;
+  // A token that has traded for months with deep liquidity and a decent CoinGecko score is "established".
+  // Stablecoin issuers and staking pools hold mint or freeze authority by design, so that alone is explained, not flagged.
+  // The test uses an old pool with real depth, because a brand-new pool can report any reserve figure but cannot fake its age.
+  const age = (p) => (p.createdAt && Number.isFinite(Date.parse(p.createdAt)) ? now - Date.parse(p.createdAt) : null);
+  const anchor = (pools || []).filter((p) => age(p) !== null && age(p) >= 90 * 86_400_000 && p.reserveUsd >= 250_000).sort((a, b) => age(b) - age(a))[0] || null;
+  const established = !!anchor && (i.gtScore === null || i.gtScore === undefined || i.gtScore >= 30);
+  if (established) top = anchor;
+  const topAge = top ? age(top) : null;
+  const estNote = established ? " It has traded for " + ageText(topAge) + " with " + usd(top.reserveUsd) + " of liquidity in its main pool." : "";
 
   lines.push(
     i.mintAuthority === false ? L("mint", "ok", "Nobody can mint more of this token.")
-    : i.mintAuthority === true ? L("mint", "bad", "The creator can still mint unlimited new tokens.")
+    : i.mintAuthority === true ? (established ? L("mint", "note", "The issuer can mint more of this token, as stablecoin and staking issuers do by design." + estNote) : L("mint", "bad", "The creator can still mint unlimited new tokens."))
     : L("mint", "unknown", "Could not check whether new tokens can be minted."),
   );
   lines.push(
     i.freezeAuthority === false ? L("freeze", "ok", "Nobody can freeze your tokens.")
-    : i.freezeAuthority === true ? L("freeze", "bad", "The creator can freeze wallets holding this token.")
+    : i.freezeAuthority === true ? (established ? L("freeze", "note", "The issuer can freeze wallets, as regulated stablecoin issuers do by design." + estNote) : L("freeze", "bad", "The creator can freeze wallets holding this token."))
     : L("freeze", "unknown", "Could not check whether wallets can be frozen."),
   );
   lines.push(
@@ -57,6 +66,7 @@ export function buildVerdict({ info, pools, now = Date.now() }) {
   );
   lines.push(
     i.top10Pct === null || i.top10Pct === undefined ? L("holders", "unknown", "Holder spread is not available yet.")
+    : established ? L("holders", i.top10Pct >= 70 ? "warn" : i.top10Pct >= 30 ? "note" : "ok", "The top 10 wallets hold " + i.top10Pct.toFixed(0) + "% of the supply. For a token this established that usually includes pools and treasuries.")
     : i.top10Pct >= 50 ? L("holders", "bad", "The top 10 wallets hold " + i.top10Pct.toFixed(0) + "% of the supply.")
     : i.top10Pct >= 30 ? L("holders", "warn", "The top 10 wallets hold " + i.top10Pct.toFixed(0) + "% of the supply.")
     : L("holders", "ok", "The top 10 wallets hold " + i.top10Pct.toFixed(0) + "% of the supply."),

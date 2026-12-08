@@ -3,9 +3,10 @@ import { Text, View } from 'react-native'
 
 import type { Verdict, VerdictLevel } from '@/features/api/client'
 
-const COLOR: Record<VerdictLevel, string> = { ok: '#16A34A', warn: '#D97706', bad: '#DC2626', unknown: '#6B7280' }
+const COLOR: Record<VerdictLevel, string> = { ok: '#16A34A', note: '#2563EB', warn: '#D97706', bad: '#DC2626', unknown: '#6B7280' }
 const ICON: Record<VerdictLevel, keyof typeof Ionicons.glyphMap> = {
   ok: 'checkmark-circle',
+  note: 'information-circle',
   warn: 'alert-circle',
   bad: 'close-circle',
   unknown: 'help-circle',

@@ -1,7 +1,7 @@
 import { API_BASE } from '@/config'
 import { loadSession } from '@/features/api/session'
 
-export type VerdictLevel = 'ok' | 'warn' | 'bad' | 'unknown'
+export type VerdictLevel = 'ok' | 'note' | 'warn' | 'bad' | 'unknown'
 export type VerdictLine = { id: string; level: VerdictLevel; text: string; source: string }
 export type Verdict = {
   level: VerdictLevel

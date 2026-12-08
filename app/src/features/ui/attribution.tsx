@@ -6,7 +6,7 @@ import { COINGECKO_URL } from '@/config'
 export function CoingeckoAttribution() {
   return (
     <Pressable accessibilityRole="link" onPress={() => void Linking.openURL(COINGECKO_URL)} className="items-center py-3">
-      <Text className="text-xs text-neutral-500 dark:text-neutral-400">Powered by CoinGecko API</Text>
+      <Text className="text-xs text-neutral-500 dark:text-neutral-400">Data by Coingecko API</Text>
     </Pressable>
   )
 }
