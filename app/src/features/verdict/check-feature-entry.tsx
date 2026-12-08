@@ -41,6 +41,8 @@ export function CheckFeatureEntry() {
     }
     setNote(null)
     setInput(m)
+    // Pressing Check again after an error must try again, not show the old error.
+    if (qc.getQueryState(['verdict', m])?.status === 'error') void qc.resetQueries({ queryKey: ['verdict', m] })
     setMint(m)
   }
 
