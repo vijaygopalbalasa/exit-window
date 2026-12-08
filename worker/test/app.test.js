@@ -407,3 +407,30 @@ test("a failed OHLCV call leaves out the sparkline but still answers", async () 
   assert.equal(r.status, 200);
   assert.equal((await json(r)).market.spark, null);
 });
+
+test("Seeker Genesis holders get more watches; the answer is checked on the server and cached a day", async () => {
+  let checks = 0;
+  let holder = true;
+  const ctx = mk({ sgtCheck: async () => { checks++; return holder; } });
+  const { body } = await register(ctx);
+  const h = { authorization: "Bearer " + body.session };
+  const me = await json(await ctx.app(req("/v1/me", { headers: h })));
+  assert.deepEqual(me, { sgt: true, maxWatches: 50, fastChecks: true });
+  await ctx.app(req("/v1/me", { headers: h }));
+  assert.equal(checks, 1);
+  for (let i = 0; i < 20; i++) await ctx.store.addWatch(body.address, "M" + i, "P" + i, null);
+  const add = await ctx.app(req("/v1/watch", { method: "POST", headers: h, body: JSON.stringify({ mint: MINT }) }));
+  assert.equal(add.status, 200); // the 21st is allowed for a holder
+});
+
+test("without an SGT the cap stays at 20, and an unreadable chain never grants the perk", async () => {
+  const ctx = mk({ sgtCheck: async () => false });
+  const { body } = await register(ctx);
+  const h = { authorization: "Bearer " + body.session };
+  assert.deepEqual(await json(await ctx.app(req("/v1/me", { headers: h }))), { sgt: false, maxWatches: 20, fastChecks: false });
+  for (let i = 0; i < 20; i++) await ctx.store.addWatch(body.address, "M" + i, "P" + i, null);
+  assert.equal((await ctx.app(req("/v1/watch", { method: "POST", headers: h, body: JSON.stringify({ mint: MINT }) }))).status, 429);
+  const ctx2 = mk({ sgtCheck: async () => null });
+  const r2 = await register(ctx2);
+  assert.equal((await json(await ctx2.app(req("/v1/me", { headers: { authorization: "Bearer " + r2.body.session } })))).sgt, false);
+});

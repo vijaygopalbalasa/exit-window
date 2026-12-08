@@ -5,6 +5,7 @@ import { makeFcm } from "./fcm.js";
 import { tick } from "./watcher.js";
 import { budgeted } from "./budget.js";
 import { makeHandler } from "./handler.js";
+import { hasSgt } from "./sgt.js";
 
 // 500k calls must last to Dec 22. Verdicts get at most 9,000 upstream calls a day and the watcher 6,000.
 const VERDICT_CAP = 9000;
@@ -30,7 +31,7 @@ function deps(env) {
 // Daily limits and budgets live in D1 and hold across isolates.
 const handle = makeHandler((env) => {
   const d = deps(env);
-  return createApp({ ...d, cg: budgeted({ cg: d.cg, store: d.store, bucket: "verdict", cap: VERDICT_CAP }), siwsDomain: env.SIWS_DOMAIN, secret: env.SESSION_SECRET, proxySecret: env.PROXY_SECRET || "" });
+  return createApp({ ...d, cg: budgeted({ cg: d.cg, store: d.store, bucket: "verdict", cap: VERDICT_CAP }), siwsDomain: env.SIWS_DOMAIN, secret: env.SESSION_SECRET, proxySecret: env.PROXY_SECRET || "", sgtCheck: (address) => hasSgt({ address, rpcUrl: env.SOLANA_RPC || undefined }) });
 });
 
 export default {
@@ -42,5 +43,9 @@ export default {
     const when = new Date(controller.scheduledTime);
     const summary = await tick({ ...d, cg: budgeted({ cg: d.cg, store: d.store, bucket: "watch", cap: WATCH_CAP, now: () => when.getTime() }), now: when.getTime(), holders: when.getUTCMinutes() % 5 === 0 });
     console.log(JSON.stringify({ tick: when.toISOString(), ...summary }));
+    // Seeker holders' pools get a second read half a minute later, so their checks run about every 30 seconds.
+    await new Promise((r) => setTimeout(r, 30_000));
+    const fast = await tick({ ...d, cg: budgeted({ cg: d.cg, store: d.store, bucket: "watch", cap: WATCH_CAP, now: () => when.getTime() + 30_000 }), now: when.getTime() + 30_000, fastOnly: true });
+    if (fast.polled || fast.alerts) console.log(JSON.stringify({ fast: when.toISOString(), ...fast }));
   },
 };

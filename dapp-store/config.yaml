@@ -2,9 +2,9 @@
 # Not submitted. Publishing needs a publisher keypair, a storage provider and a small SOL fee: the owner's steps.
 # Fill the `address` fields after `dapp-store create publisher` and `dapp-store create app`.
 publisher:
-  name: Vijay Gopal
+  name: Exit Window
   website: https://exit-window-app.vercel.app
-  email: ""
+  email: "" # TODO(owner): publisher contact email, required by the dApp Store
 app:
   name: Exit Window
   android_package: app.longtail.seeker

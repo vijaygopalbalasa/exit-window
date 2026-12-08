@@ -46,8 +46,10 @@ async function followRetiredPool({ store, cg, push, w }) {
 }
 
 // One watcher pass. Called by the cron trigger every minute; `holders` adds the slower top-holder check.
-export async function tick({ store, cg, push, now, holders = false }) {
-  const watched = await store.watchedPools();
+// `fastOnly` is the extra half-minute pass for pools that a Seeker Genesis Token holder watches.
+export async function tick({ store, cg, push, now, holders = false, fastOnly = false }) {
+  let watched = await store.watchedPools();
+  if (fastOnly) watched = watched.filter((w) => w.devices.some((d) => d.sgt));
   const summary = { polled: 0, alerts: 0, gaps: 0 };
   if (!watched.length) return summary;
 
@@ -80,7 +82,7 @@ export async function tick({ store, cg, push, now, holders = false }) {
     }
   }
 
-  if (holders) {
+  if (holders && !fastOnly) {
     const seen = new Set();
     for (const w of watched) {
       if (seen.has(w.mint)) continue;

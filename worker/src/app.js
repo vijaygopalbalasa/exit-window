@@ -7,6 +7,8 @@ import { buildVerdict, mainPool, parseTokenPools } from "./verdict.js";
 const NONCE_TTL_MS = 5 * 60_000;
 const SESSION_TTL_MS = 30 * 24 * 3_600_000;
 const MAX_WATCHES = 20;
+const MAX_WATCHES_SGT = 50; // Seeker Genesis Token holders
+const SGT_TTL_MS = 24 * 3_600_000;
 const VERDICT_TTL_MS = 60_000;
 const NEGATIVE_TTL_MS = 10 * 60_000;
 const IP_DAILY_CAP = 150; // upstream verdict lookups per IP per UTC day (cache hits are free)
@@ -52,7 +54,7 @@ const randomNonce = () => {
   return Array.from(b, (x) => a[x % a.length]).join("");
 };
 
-export function createApp({ store, cg, push, siwsDomain, secret, now = Date.now, ipDailyCap = IP_DAILY_CAP, proxySecret = "" }) {
+export function createApp({ store, cg, push, siwsDomain, secret, now = Date.now, ipDailyCap = IP_DAILY_CAP, proxySecret = "", sgtCheck = async () => null }) {
   const verdictCache = new Map();
   const hits = new Map();
 
@@ -63,6 +65,16 @@ export function createApp({ store, cg, push, siwsDomain, secret, now = Date.now,
     hits.set(ip, arr);
     if (hits.size > 5000) hits.clear();
     return arr.length > RATE.max;
+  }
+
+  // Seeker Genesis Token holder? Read on the server (the app cannot claim it), cached a day. Unknown never grants the perk.
+  async function isSgt(address) {
+    const d = await store.getDevice(address);
+    if (d && d.sgtCheckedAt && now() - d.sgtCheckedAt < SGT_TTL_MS) return !!d.sgt;
+    const v = await sgtCheck(address);
+    if (v === null || v === undefined) return !!(d && d.sgt);
+    await store.setSgt(address, v, now());
+    return v;
   }
 
   async function session(request) {
@@ -213,8 +225,13 @@ export function createApp({ store, cg, push, siwsDomain, secret, now = Date.now,
       }
 
       const sess = await session(request);
-      const needs = path === "/v1/watches" || path === "/v1/watch" || path.startsWith("/v1/watch/") || path === "/v1/test-alert" || path === "/v1/device-token";
+      const needs = path === "/v1/watches" || path === "/v1/watch" || path.startsWith("/v1/watch/") || path === "/v1/test-alert" || path === "/v1/device-token" || path === "/v1/me";
       if (needs && !sess) return j(401, { error: "unauthorized" });
+
+      if (path === "/v1/me" && method === "GET") {
+        const sgt = await isSgt(sess.address);
+        return j(200, { sgt, maxWatches: sgt ? MAX_WATCHES_SGT : MAX_WATCHES, fastChecks: sgt });
+      }
 
       if (path === "/v1/watches" && method === "GET") return j(200, { watches: await store.listWatches(sess.address) });
 
@@ -222,7 +239,8 @@ export function createApp({ store, cg, push, siwsDomain, secret, now = Date.now,
         let b;
         try { b = await request.json(); } catch { return j(400, { error: "bad_json" }); }
         if (!b || !validMint(b.mint)) return j(400, { error: "bad_mint" });
-        if ((await store.countWatches(sess.address)) >= MAX_WATCHES) return j(429, { error: "watch_limit" });
+        const cap = (await isSgt(sess.address)) ? MAX_WATCHES_SGT : MAX_WATCHES;
+        if ((await store.countWatches(sess.address)) >= cap) return j(429, { error: "watch_limit" });
         const p = await cg.get("/onchain/networks/" + NET + "/tokens/" + b.mint + "/pools");
         if (!p.ok) return j(502, { error: "upstream" });
         const pools = parseTokenPools(p.json);

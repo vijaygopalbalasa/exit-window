@@ -1,11 +1,12 @@
 import Ionicons from '@expo/vector-icons/Ionicons'
-import { address, assertIsFullySignedTransaction, getBase58Decoder, getBase64Decoder, getBase64Encoder, getTransactionDecoder, getTransactionEncoder } from '@solana/kit'
+import { address, getBase58Decoder, getBase64Encoder, getTransactionDecoder } from '@solana/kit'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import type { Account, useMobileWallet } from '@wallet-ui/react-native-kit'
 import { Button } from 'heroui-native/button'
 import { useState } from 'react'
 import { Text, View } from 'react-native'
 
+import { waitForConfirmation } from '@/features/sell/confirm'
 import { fetchQuote, fetchSwapTx, type ParsedQuote } from '@/features/sell/jupiter'
 import { mainnetRpc } from '@/features/wallet/data-access/mainnet-rpc'
 
@@ -50,12 +51,19 @@ export function SellCard({ account, wallet, mint }: { account: Account; wallet: 
       if (!quote) throw new Error('Get a quote first.')
       const b64 = await fetchSwapTx(quote.raw, owner)
       const tx = getTransactionDecoder().decode(getBase64Encoder().encode(b64))
-      const signed = await wallet.signTransactions(tx)
-      assertIsFullySignedTransaction(signed)
-      const wire = getBase64Decoder().decode(getTransactionEncoder().encode(signed))
-      await mainnetRpc.sendTransaction(wire as never, { encoding: 'base64', maxRetries: 3n }).send()
-      const first = Object.values(signed.signatures)[0]
-      return first ? getBase58Decoder().decode(first) : ''
+      // The wallet signs and sends in one step (Mobile Wallet Adapter), then we wait for the network to confirm it.
+      const { context } = await mainnetRpc.getLatestBlockhash({ commitment: 'confirmed' }).send()
+      const sigs = await wallet.signAndSendTransactions(tx, context.slot)
+      const first = (sigs as unknown as Uint8Array[])[0]
+      if (!first) throw new Error('The wallet did not return a signature.')
+      const signature = getBase58Decoder().decode(first)
+      const state = await waitForConfirmation({
+        getStatus: async () => {
+          const res = await mainnetRpc.getSignatureStatuses([signature as never], { searchTransactionHistory: false }).send()
+          return res.value[0] as never
+        },
+      })
+      return { signature, state }
     },
   })
 
@@ -73,7 +81,9 @@ export function SellCard({ account, wallet, mint }: { account: Account; wallet: 
           {getQuote.isPending ? 'Getting a quote...' : 'Sell all on Jupiter'}
         </Button>
       ) : sell.isSuccess ? (
-        <Text className="text-base text-green-700">Sent. Signature {sell.data.slice(0, 8)}...{sell.data.slice(-8)}</Text>
+        <Text className={sell.data.state === 'confirmed' ? 'text-base text-green-700' : 'text-base text-amber-700'}>
+          {sell.data.state === 'confirmed' ? 'Sold. Confirmed on Solana.' : 'Sent, but not confirmed yet. Check your wallet before trying again.'} Signature {sell.data.signature.slice(0, 8)}...{sell.data.signature.slice(-8)}
+        </Text>
       ) : (
         <>
           <Text className="text-base text-neutral-800 dark:text-neutral-200">

@@ -12,8 +12,11 @@ export function d1Store(db, nowFn = Date.now) {
       await db.prepare("INSERT INTO devices (address, fcm_token, updated_at) VALUES (?, ?, ?) ON CONFLICT(address) DO UPDATE SET fcm_token = excluded.fcm_token, updated_at = excluded.updated_at").bind(address, fcmToken, now).run();
     },
     async getDevice(address) {
-      const r = await db.prepare("SELECT address, fcm_token FROM devices WHERE address = ?").bind(address).first();
-      return r ? { address: r.address, fcmToken: r.fcm_token } : null;
+      const r = await db.prepare("SELECT address, fcm_token, sgt, sgt_checked_at FROM devices WHERE address = ?").bind(address).first();
+      return r ? { address: r.address, fcmToken: r.fcm_token, sgt: r.sgt, sgtCheckedAt: r.sgt_checked_at } : null;
+    },
+    async setSgt(address, sgt, ts) {
+      await db.prepare("UPDATE devices SET sgt = ?, sgt_checked_at = ? WHERE address = ?").bind(sgt ? 1 : 0, ts, address).run();
     },
     async addWatch(address, mint, pool, label) {
       await db.prepare("INSERT INTO watches (address, mint, pool, label, created_at) VALUES (?, ?, ?, ?, ?) ON CONFLICT(address, mint) DO UPDATE SET pool = excluded.pool, label = excluded.label").bind(address, mint, pool, label, nowFn()).run();
@@ -30,12 +33,12 @@ export function d1Store(db, nowFn = Date.now) {
       return r ? r.n : 0;
     },
     async watchedPools() {
-      const r = await db.prepare("SELECT w.pool AS pool, w.mint AS mint, d.address AS address, d.fcm_token AS token FROM watches w JOIN devices d ON d.address = w.address").all();
+      const r = await db.prepare("SELECT w.pool AS pool, w.mint AS mint, d.address AS address, d.fcm_token AS token, d.sgt AS sgt FROM watches w JOIN devices d ON d.address = w.address").all();
       const m = new Map();
       for (const row of r.results) {
         const key = row.pool;
         if (!m.has(key)) m.set(key, { pool: row.pool, mint: row.mint, devices: [] });
-        m.get(key).devices.push({ address: row.address, fcmToken: row.token });
+        m.get(key).devices.push({ address: row.address, fcmToken: row.token, sgt: !!row.sgt });
       }
       return [...m.values()];
     },

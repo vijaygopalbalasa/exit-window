@@ -23,6 +23,7 @@ export function WatchFeatureEntry() {
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: ['watches'] }),
   })
+  const me = useQuery({ queryKey: ['me', session?.address], queryFn: api.me, enabled: !!session, staleTime: 3_600_000 })
   const list = useQuery({ queryKey: ['watches', session?.address], queryFn: api.watches, enabled: !!session })
 
   if (!session) {
@@ -45,7 +46,7 @@ export function WatchFeatureEntry() {
     <ShellUiPage>
       <View className="gap-1 pt-2">
         <Text className="text-2xl font-bold text-neutral-900 dark:text-white">Watching</Text>
-        <Text className="text-base text-neutral-600 dark:text-neutral-300">Checked about once a minute. Alerts arrive as phone notifications.</Text>
+        <Text className="text-base text-neutral-600 dark:text-neutral-300">{me.data?.sgt ? 'Seeker holder: checked about every 30 seconds, up to ' + me.data.maxWatches + ' tokens.' : 'Checked about once a minute. Alerts arrive as phone notifications.'}</Text>
       </View>
       <TestAlertButton />
       <View className="gap-2">

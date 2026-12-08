@@ -148,3 +148,19 @@ test("a pool that comes back resets the vanished counter", async () => {
   for (let i = 0; i < 5; i++) await tick({ store, cg, push, now: (t += 60_000) });
   assert.equal(store.repointed.length, 0);
 });
+
+test("fastOnly polls just the pools that a Seeker holder watches, and skips the holder check", async () => {
+  const store = fakeStore();
+  store.pools = [
+    { pool: POOL, mint: MINT, devices: [{ address: "A1", fcmToken: "tokA", sgt: true }] },
+    { pool: "OtherPool11111111111111111111111111111111111", mint: "OtherMint1111111111111111111111111111111111", devices: [{ address: "A2", fcmToken: "tokB", sgt: false }] },
+  ];
+  const urls = [];
+  const cg = { async get(p) { urls.push(p); return { ok: true, status: 200, json: { data: [] } }; } };
+  await tick({ store, cg, push: { send: async () => ({ ok: true }) }, now: 1, holders: true, fastOnly: true });
+  const multi = urls.filter((u) => u.includes("/pools/multi/"));
+  assert.equal(multi.length, 1);
+  assert.ok(multi[0].includes(POOL));
+  assert.ok(!multi[0].includes("OtherPool"));
+  assert.equal(urls.filter((u) => u.includes("top_holders")).length, 0);
+});

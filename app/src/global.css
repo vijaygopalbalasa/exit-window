@@ -3,3 +3,19 @@
 
 @import 'heroui-native/styles';
 @source '../node_modules/heroui-native/lib';
+
+/* Exit Window identity: deep green accent and a soft green-tinted surface instead of the library default blue. */
+@layer theme {
+  :root {
+    @variant light {
+      --background: #f4faf7;
+      --accent: #0b7a5b;
+      --accent-foreground: #ffffff;
+    }
+    @variant dark {
+      --background: #06120d;
+      --accent: #34d399;
+      --accent-foreground: #04281d;
+    }
+  }
+}

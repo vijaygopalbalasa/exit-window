@@ -60,6 +60,7 @@ async function call<T>(path: string, init: RequestInit = {}, auth = false): Prom
 }
 
 export const api = {
+  me: () => call<{ sgt: boolean; maxWatches: number; fastChecks: boolean }>('/v1/me', {}, true),
   fresh: () => call<{ mint: string; name: string | null }>('/v1/fresh'),
   verdict: (mint: string) => call<Verdict>('/v1/verdict/' + encodeURIComponent(mint)),
   nonce: () => call<{ nonce: string; domain: string; expiresAt: string }>('/v1/nonce'),

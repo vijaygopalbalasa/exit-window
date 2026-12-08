@@ -40,7 +40,7 @@
             "image": "./assets/images/splash-icon.png",
             "imageWidth": 76
           },
-          "backgroundColor": "#208AEF"
+          "backgroundColor": "#0B7A5B"
         }
       ],
       "expo-status-bar",
@@ -49,7 +49,8 @@
       [
         "expo-notifications",
         {
-          "color": "#0B7A5B"
+          "color": "#0B7A5B",
+          "icon": "./assets/images/notification-icon.png"
         }
       ]
     ],
