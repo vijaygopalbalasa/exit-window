@@ -171,3 +171,17 @@ test("holder lists that are missing or short do not alert", () => {
 test("defaults are exported for the README", () => {
   assert.ok(DEFAULTS.liqDropPct > 0 && DEFAULTS.cooldownMs > 0);
 });
+
+test("real graduated pump.fun pool shape (recorded) reads as a migration, never a rug", async () => {
+  const { readFileSync } = await import("node:fs");
+  const { poolSnapshot } = await import("../src/normalize.js");
+  const res = JSON.parse(readFileSync(new URL("./fixtures/live/graduated_pump_pool.json", import.meta.url), "utf8"));
+  const after = poolSnapshot(res, 120_000);
+  assert.equal(after.graduated, true);
+  assert.ok(after.migratedTo && after.migratedTo !== after.pool);
+  // Earlier read of the same curve, still filling: the quote balance then falling to zero is what graduation looks like.
+  const before = { ...after, ts: 0, graduated: false, migratedTo: null, quoteBal: after.quoteBal, quoteLiqUsd: after.quoteLiqUsd };
+  const { alerts, state } = run([before, after]);
+  assert.deepEqual(alerts.map((a) => a.kind), ["migrated"]);
+  assert.equal(state.retired, true);
+});

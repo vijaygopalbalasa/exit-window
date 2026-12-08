@@ -59,6 +59,10 @@ export function d1Store(db, nowFn = Date.now) {
     async putHolders(mint, list) {
       await db.prepare("INSERT INTO holders (mint, json, updated_at) VALUES (?, ?, ?) ON CONFLICT(mint) DO UPDATE SET json = excluded.json, updated_at = excluded.updated_at").bind(mint, JSON.stringify(list), nowFn()).run();
     },
+    async bumpUsage(bucket) {
+      const r = await db.prepare("INSERT INTO usage (bucket, calls) VALUES (?, 1) ON CONFLICT(bucket) DO UPDATE SET calls = calls + 1 RETURNING calls").bind(bucket).first();
+      return r ? r.calls : 0;
+    },
     async logAlert(a) {
       await db.prepare("INSERT INTO alert_log (at, mint, pool, kind, body) VALUES (?, ?, ?, ?, ?)").bind(nowFn(), a.mint || null, a.pool || null, a.kind, a.body || null).run();
     },

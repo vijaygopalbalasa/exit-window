@@ -3,6 +3,11 @@ import { d1Store } from "./store.js";
 import { makeCg } from "./coingecko.js";
 import { makeFcm } from "./fcm.js";
 import { tick } from "./watcher.js";
+import { budgeted } from "./budget.js";
+
+// 500k calls must last to Dec 22. Verdicts get at most 9,000 upstream calls a day and the watcher 6,000.
+const VERDICT_CAP = 9000;
+const WATCH_CAP = 6000;
 
 function deps(env) {
   const store = d1Store(env.DB);
@@ -21,12 +26,12 @@ function deps(env) {
 export default {
   async fetch(request, env) {
     const d = deps(env);
-    return createApp({ ...d, siwsDomain: env.SIWS_DOMAIN, secret: env.SESSION_SECRET })(request);
+    return createApp({ ...d, cg: budgeted({ cg: d.cg, store: d.store, bucket: "verdict", cap: VERDICT_CAP }), siwsDomain: env.SIWS_DOMAIN, secret: env.SESSION_SECRET })(request);
   },
   async scheduled(controller, env) {
     const d = deps(env);
     const when = new Date(controller.scheduledTime);
-    const summary = await tick({ ...d, now: when.getTime(), holders: when.getUTCMinutes() % 5 === 0 });
+    const summary = await tick({ ...d, cg: budgeted({ cg: d.cg, store: d.store, bucket: "watch", cap: WATCH_CAP, now: () => when.getTime() }), now: when.getTime(), holders: when.getUTCMinutes() % 5 === 0 });
     console.log(JSON.stringify({ tick: when.toISOString(), ...summary }));
   },
 };
