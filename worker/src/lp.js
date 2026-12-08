@@ -11,10 +11,10 @@ const DEFAULT_RPC = "https://api.mainnet-beta.solana.com";
 export async function readPumpswapPool({ pool, fetchFn = fetch, rpcUrl = DEFAULT_RPC }) {
   try {
     const r = await fetchFn(rpcUrl, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "getAccountInfo", params: [pool, { encoding: "base64", commitment: "confirmed" }] }) });
-    if (!r.ok) return null;
+    if (!r.ok) { console.log(JSON.stringify({ rpc: "getAccountInfo", status: r.status })); return null; }
     const j = await r.json();
     const v = j && j.result && j.result.value;
-    if (!v || v.owner !== PUMPSWAP) return null;
+    if (!v || v.owner !== PUMPSWAP) { console.log(JSON.stringify({ rpc: "getAccountInfo", unusable: !v ? "no account" : "owner", err: j && j.error && j.error.code })); return null; }
     const b = Uint8Array.from(atob(v.data[0]), (c) => c.charCodeAt(0));
     if (b.length < 107) return null;
     const creator = b58encode(b.subarray(11, 43));

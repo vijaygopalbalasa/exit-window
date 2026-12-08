@@ -4,6 +4,7 @@ compatibility_date = "2026-11-01"
 
 [vars]
 SIWS_DOMAIN = "exit-window-app.vercel.app"
+RPC_RELAY_URL = "https://exit-window-app.vercel.app/api/rpc"
 
 [triggers]
 crons = ["* * * * *"]

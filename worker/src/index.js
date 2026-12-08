@@ -8,6 +8,14 @@ import { makeHandler } from "./handler.js";
 import { hasSgt } from "./sgt.js";
 import { readPumpswapCreator } from "./lp.js";
 
+// Solana's public RPC refuses Cloudflare's shared addresses, so chain reads go through the Vercel relay (shared secret).
+function relay(env) {
+  return {
+    rpcUrl: env.RPC_RELAY_URL,
+    fetchFn: (url, init) => fetch(url, { ...init, headers: { ...(init && init.headers), "x-exit-proxy-secret": env.PROXY_SECRET || "" } }),
+  };
+}
+
 // 500k calls must last to Dec 22. Verdicts get at most 9,000 upstream calls a day and the watcher 6,000.
 const VERDICT_CAP = 9000;
 const WATCH_CAP = 6000;
@@ -32,7 +40,7 @@ function deps(env) {
 // Daily limits and budgets live in D1 and hold across isolates.
 const handle = makeHandler((env) => {
   const d = deps(env);
-  return createApp({ ...d, cg: budgeted({ cg: d.cg, store: d.store, bucket: "verdict", cap: VERDICT_CAP }), siwsDomain: env.SIWS_DOMAIN, secret: env.SESSION_SECRET, proxySecret: env.PROXY_SECRET || "", sgtCheck: (address) => hasSgt({ address, rpcUrl: env.SOLANA_RPC || undefined }), lpCheck: ({ pool, mint }) => readPumpswapCreator({ pool, mint, rpcUrl: env.SOLANA_RPC || undefined }) });
+  return createApp({ ...d, cg: budgeted({ cg: d.cg, store: d.store, bucket: "verdict", cap: VERDICT_CAP }), siwsDomain: env.SIWS_DOMAIN, secret: env.SESSION_SECRET, proxySecret: env.PROXY_SECRET || "", sgtCheck: (address) => hasSgt({ address, ...relay(env) }), lpCheck: ({ pool, mint }) => readPumpswapCreator({ pool, mint, ...relay(env) }) });
 });
 
 export default {

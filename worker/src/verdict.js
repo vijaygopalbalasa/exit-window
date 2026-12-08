@@ -141,7 +141,7 @@ export function buildVerdict({ info, pools, lp, now = Date.now() }) {
   // Can the liquidity vanish in one transaction? Only said where the pool type or the chain tells us. Established
   // pools are not second-guessed, and pool types we have not checked get no line.
   if (top && top.dex && !established) {
-    if (CURVES.has(top.dex)) {
+    if (CURVES.has(top.dex) && list.every((p) => CURVES.has(p.dex))) {
       lines.push(L("withdraw", "note", "This token is still on its launch curve, so there is no separate liquidity owner who can pull the pool out. The price can still fall hard."));
     } else if (top.dex === "pumpswap") {
       if (lp === "wallet") lines.push({ id: "withdraw", level: "warn", text: "This pool was created by a regular wallet. Unless that wallet burned or locked the liquidity (we cannot see that), it can take all of it out in one transaction.", source: "Solana RPC" });

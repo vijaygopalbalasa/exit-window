@@ -186,3 +186,9 @@ test("a pool type we have not checked gets no line, never a guess", () => {
   const v = buildVerdict({ info: goodInfo(), pools: [pool({ dex: "orca", createdAt: "2026-12-09T10:00:00Z", reserveUsd: 40_000 })], now: NOW });
   assert.equal(withdraw(v), undefined);
 });
+
+test("a token that also has a pool on another venue is not described as still on its launch curve", () => {
+  const v = buildVerdict({ info: goodInfo(), pools: [pool({ address: "C", dex: "pump-fun", createdAt: "2026-12-09T10:00:00Z", reserveUsd: 9_000 }), pool({ address: "A", dex: "pumpswap", createdAt: "2026-12-09T11:00:00Z", reserveUsd: 3_000 })], now: NOW });
+  const l = withdraw(v);
+  assert.equal(l === undefined || !/launch curve/.test(l.text), true);
+});
