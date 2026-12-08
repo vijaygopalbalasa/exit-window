@@ -221,3 +221,98 @@ test("GET /v1/fresh is 502 when CoinGecko fails", async () => {
   const ctx = mk({ cg });
   assert.equal((await ctx.app(req("/v1/fresh"))).status, 502);
 });
+
+test("register and device-token share one fcmToken validator and cap every field", async () => {
+  const ctx = mk();
+  const n = await json(await ctx.app(req("/v1/nonce")));
+  const w = await walletSign(n.nonce);
+  const base = { address: w.address, signedMessage: b64(w.msg), signature: b64(w.sig), fcmToken: "ok-token_1:abc-def.x" };
+  const post = (o) => ctx.app(req("/v1/register", { method: "POST", body: JSON.stringify({ ...base, ...o }) }));
+  assert.equal((await post({ fcmToken: "x".repeat(4097) })).status, 400);
+  assert.equal((await post({ fcmToken: "has space" })).status, 400);
+  assert.equal((await post({ fcmToken: "" })).status, 400);
+  assert.equal((await post({ address: "1".repeat(200) })).status, 400);
+  assert.equal((await post({ signedMessage: "A".repeat(20000) })).status, 400);
+  assert.equal((await post({ signature: "A".repeat(2000) })).status, 400);
+  const bad = await json(await post({ fcmToken: "x".repeat(4097) }));
+  assert.equal(bad.error, "bad_request");
+  const ok = await post({});
+  assert.equal(ok.status, 200);
+  const sess = (await json(ok)).session;
+  const dt = (t) => ctx.app(req("/v1/device-token", { method: "POST", headers: { authorization: "Bearer " + sess }, body: JSON.stringify({ fcmToken: t }) }));
+  assert.equal((await dt("has space")).status, 400);
+  assert.equal((await dt("x".repeat(4097))).status, 400);
+  assert.equal((await dt("local:0a1b2c")).status, 200);
+});
+
+test("each IP gets a daily share of upstream verdict lookups; cache hits are free", async () => {
+  const ctx = mk({ ipDailyCap: 3 });
+  const mints = ["8J69rbLTzWWgUJziFY8jeu5tDwEPBwUz4pKBMr5rpump", "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263", "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN", "EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm"];
+  const get = (m, ip = "1.1.1.1") => ctx.app(req("/v1/verdict/" + m, { headers: { "cf-connecting-ip": ip } }));
+  for (let i = 0; i < 3; i++) assert.equal((await get(mints[i])).status, 200);
+  assert.equal((await get(mints[0])).status, 200); // cached, not counted
+  assert.equal((await get(mints[3])).status, 429);
+  assert.equal((await get(mints[3], "2.2.2.2")).status, 200); // another IP still has its share
+});
+
+test("verdicts are cached 60 s; an unknown mint is cached as not found for 10 min", async () => {
+  let calls = 0;
+  const cg = { async get(p) { calls++; return { ok: false, status: 404, json: null }; } };
+  let t = NOW;
+  const ctx = mk({ cg, now: () => t });
+  assert.equal((await ctx.app(req("/v1/verdict/" + MINT))).status, 404);
+  const first = calls;
+  t += 9 * 60_000;
+  assert.equal((await ctx.app(req("/v1/verdict/" + MINT))).status, 404);
+  assert.equal(calls, first);
+  t += 2 * 60_000;
+  await ctx.app(req("/v1/verdict/" + MINT));
+  assert.ok(calls > first);
+});
+
+test("a positive verdict is served from cache for 60 s, then refreshed", async () => {
+  const ctx = mk();
+  const t0 = ctx.cgCalls.length;
+  await ctx.app(req("/v1/verdict/" + MINT));
+  const n1 = ctx.cgCalls.length;
+  assert.ok(n1 > t0);
+  await ctx.app(req("/v1/verdict/" + MINT));
+  assert.equal(ctx.cgCalls.length, n1);
+});
+
+test("an invalid mint never reaches CoinGecko and does not use up a share", async () => {
+  const ctx = mk({ ipDailyCap: 1 });
+  for (const m of ["short", "0".repeat(44), "x".repeat(60)]) assert.equal((await ctx.app(req("/v1/verdict/" + m))).status, 400);
+  assert.equal(ctx.cgCalls.length, 0);
+  assert.equal((await ctx.app(req("/v1/verdict/" + MINT))).status, 200);
+});
+
+test("when the verdict budget is spent the app says busy, not a rug", async () => {
+  const cg = { async get() { return { ok: false, status: 429, json: null, budget: true }; } };
+  const ctx = mk({ cg });
+  const r = await ctx.app(req("/v1/verdict/" + MINT));
+  assert.equal(r.status, 503);
+  assert.equal((await json(r)).error, "busy");
+});
+
+test("verdict confirms real liquidity from the quote side of the pools (pools/multi composition)", async () => {
+  const pools = JSON.parse(JSON.stringify(fx("token_pools.json")));
+  const valid = ["DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263", "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN", "EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm"];
+  pools.data.forEach((d, i) => { d.attributes.address = valid[i % valid.length] + (i >= valid.length ? "" : ""); });
+  const addrs = [...new Set(pools.data.map((d) => d.attributes.address))];
+  const seen = [];
+  const cg = {
+    async get(p) {
+      seen.push(p);
+      if (p.endsWith("/info")) return { ok: true, status: 200, json: fx("token_info.json") };
+      if (p.includes("/pools/multi/")) return { ok: true, status: 200, json: { data: addrs.map((a) => ({ attributes: { address: a, quote_token_liquidity_usd: "12.5" } })) } };
+      if (p.includes("/pools")) return { ok: true, status: 200, json: pools };
+      return { ok: false, status: 404, json: null };
+    },
+  };
+  const ctx = mk({ cg });
+  const v = await json(await ctx.app(req("/v1/verdict/" + MINT)));
+  const multi = seen.find((p) => p.includes("/pools/multi/"));
+  assert.ok(multi && multi.includes("include_composition=true"));
+  assert.equal(v.lines.find((l) => l.id === "liquidity").level, "bad"); // $25 of real liquidity
+});

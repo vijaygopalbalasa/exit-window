@@ -8,7 +8,7 @@ const fx = (n) => JSON.parse(readFileSync(new URL("./fixtures/" + n, import.meta
 const NOW = Date.parse("2026-12-09T12:00:00Z");
 
 const goodInfo = () => ({ ...parseInfo(fx("token_info.json")), top10Pct: 15, honeypot: "no" });
-const pool = (o = {}) => ({ address: "P", createdAt: "2026-11-01T00:00:00Z", reserveUsd: 250_000, tx: { h1: { buys: 400, sells: 380 } }, ...o });
+const pool = (o = {}) => ({ address: "P", createdAt: "2026-11-01T00:00:00Z", reserveUsd: 250_000, tx: { h1: { buys: 400, sells: 380 } }, ...o, quoteLiqUsd: o.quoteLiqUsd !== undefined ? o.quoteLiqUsd : (o.reserveUsd ?? 250_000) / 2 });
 const line = (v, id) => v.lines.find((l) => l.id === id);
 
 test("a mature, locked-down token has no red flags", () => {
@@ -20,9 +20,11 @@ test("a mature, locked-down token has no red flags", () => {
 
 test("a live mint authority is high risk with plain words", () => {
   const i = goodInfo(); i.mintAuthority = true;
-  const v = buildVerdict({ info: i, pools: [pool()], now: NOW });
+  const v = buildVerdict({ info: i, pools: [pool({ createdAt: "2026-12-09T10:00:00Z", reserveUsd: 8_000 })], now: NOW });
   assert.equal(v.level, "bad");
   assert.match(line(v, "mint").text, /mint/i);
+  // an old, deep pool: still not green, but not red on this line alone
+  assert.equal(line(buildVerdict({ info: i, pools: [pool()], now: NOW }), "mint").level, "warn");
 });
 
 test("honeypot yes is high risk, unknown is shown as not checked", () => {

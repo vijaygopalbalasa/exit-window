@@ -1,12 +1,15 @@
 import { verifySiws, b58decode } from "./siws.js";
 import { signSession, verifySession } from "./session.js";
 import { parseInfo } from "./normalize.js";
+import { validFcmToken, validAddress, validSignedMessage, validSignature } from "./validate.js";
 import { buildVerdict, parseTokenPools } from "./verdict.js";
 
 const NONCE_TTL_MS = 5 * 60_000;
 const SESSION_TTL_MS = 30 * 24 * 3_600_000;
 const MAX_WATCHES = 20;
-const VERDICT_TTL_MS = 30_000;
+const VERDICT_TTL_MS = 60_000;
+const NEGATIVE_TTL_MS = 10 * 60_000;
+const IP_DAILY_CAP = 150; // upstream verdict lookups per IP per UTC day (cache hits are free)
 const RATE = { windowMs: 60_000, max: 30 };
 const NET = "solana";
 
@@ -49,7 +52,7 @@ const randomNonce = () => {
   return Array.from(b, (x) => a[x % a.length]).join("");
 };
 
-export function createApp({ store, cg, push, siwsDomain, secret, now = Date.now }) {
+export function createApp({ store, cg, push, siwsDomain, secret, now = Date.now, ipDailyCap = IP_DAILY_CAP }) {
   const verdictCache = new Map();
   const hits = new Map();
 
@@ -85,15 +88,44 @@ export function createApp({ store, cg, push, siwsDomain, secret, now = Date.now 
     return null;
   }
 
-  async function fetchVerdict(mint) {
+  // Per-IP daily share of upstream lookups, counted in D1 so it holds across Worker instances.
+  async function ipAllowed(ip) {
+    try {
+      const n = await store.bumpUsage("ip:" + new Date(now()).toISOString().slice(0, 10) + ":" + ip);
+      return n <= ipDailyCap;
+    } catch {
+      return true;
+    }
+  }
+
+  async function fetchVerdict(mint, ip) {
     const hit = verdictCache.get(mint);
-    if (hit && now() - hit.at < VERDICT_TTL_MS) return hit.value;
+    if (hit && now() - hit.at < (hit.value.notFound ? NEGATIVE_TTL_MS : VERDICT_TTL_MS)) return hit.value;
+    if (!(await ipAllowed(ip))) return { limited: true };
     const [info, pools] = await Promise.all([cg.get("/onchain/networks/" + NET + "/tokens/" + mint + "/info"), cg.get("/onchain/networks/" + NET + "/tokens/" + mint + "/pools")]);
-    if (info.status === 404) return { notFound: true };
+    if (info.budget || pools.budget) return { busy: true };
+    if (info.status === 404) {
+      verdictCache.set(mint, { at: now(), value: { notFound: true } });
+      return { notFound: true };
+    }
     if (!info.ok || !pools.ok) return { upstream: true };
     const parsed = parseInfo(info.json);
     if (!parsed) return { upstream: true };
-    const value = { verdict: buildVerdict({ info: parsed, pools: parseTokenPools(pools.json), now: now() }) };
+    const plist = parseTokenPools(pools.json);
+    // Real depth: the quote-token side of each pool (the USD reserve alone can be inflated by a few tiny trades).
+    const addrs = plist.slice(0, 20).map((p) => p.address).filter((a) => validMint(a));
+    if (addrs.length) {
+      const m = await cg.get("/onchain/networks/" + NET + "/pools/multi/" + addrs.join(",") + "?include_composition=true");
+      if (m.budget) return { busy: true };
+      if (m.ok && m.json && Array.isArray(m.json.data)) {
+        const q = new Map(m.json.data.map((d) => [d.attributes && d.attributes.address, d.attributes && d.attributes.quote_token_liquidity_usd]));
+        for (const p of plist) {
+          const x = q.get(p.address);
+          p.quoteLiqUsd = x === undefined || x === null || x === "" || !Number.isFinite(Number(x)) ? null : Number(x);
+        }
+      }
+    }
+    const value = { verdict: buildVerdict({ info: parsed, pools: plist, now: now() }) };
     verdictCache.set(mint, { at: now(), value });
     if (verdictCache.size > 500) verdictCache.clear();
     return value;
@@ -116,7 +148,7 @@ export function createApp({ store, cg, push, siwsDomain, secret, now = Date.now 
       if (path === "/v1/register" && method === "POST") {
         let b;
         try { b = await request.json(); } catch { return j(400, { error: "bad_json" }); }
-        if (!b || typeof b.address !== "string" || typeof b.signedMessage !== "string" || typeof b.signature !== "string" || typeof b.fcmToken !== "string" || !b.fcmToken) return j(400, { error: "bad_request" });
+        if (!b || !validAddress(b.address) || !validSignedMessage(b.signedMessage) || !validSignature(b.signature) || !validFcmToken(b.fcmToken)) return j(400, { error: "bad_request" });
         let message, signature;
         try { ({ message, signature } = unwrapSigned(unb64(b.signedMessage), unb64(b.signature))); } catch { return j(400, { error: "bad_encoding" }); }
         const r = await verifySiws({ address: b.address, message, signature, expectedDomain: siwsDomain, consumeNonce: (n) => store.consumeNonce(n, now()), now: now() });
@@ -139,7 +171,9 @@ export function createApp({ store, cg, push, siwsDomain, secret, now = Date.now 
         const mint = decodeURIComponent(vm[1]);
         if (!validMint(mint)) return j(400, { error: "bad_mint" });
         if (limited(request.headers.get("cf-connecting-ip") || "unknown")) return j(429, { error: "rate_limited" });
-        const r = await fetchVerdict(mint);
+        const r = await fetchVerdict(mint, request.headers.get("cf-connecting-ip") || "unknown");
+        if (r.limited) return j(429, { error: "daily_limit" });
+        if (r.busy) return j(503, { error: "busy" });
         if (r.notFound) return j(404, { error: "not_found" });
         if (r.upstream) return j(502, { error: "upstream" });
         return j(200, r.verdict);
@@ -173,7 +207,7 @@ export function createApp({ store, cg, push, siwsDomain, secret, now = Date.now 
       if (path === "/v1/device-token" && method === "POST") {
         let b;
         try { b = await request.json(); } catch { return j(400, { error: "bad_json" }); }
-        if (!b || typeof b.fcmToken !== "string" || !b.fcmToken || b.fcmToken.length > 4096) return j(400, { error: "bad_request" });
+        if (!b || !validFcmToken(b.fcmToken)) return j(400, { error: "bad_request" });
         await store.upsertDevice(sess.address, b.fcmToken, now());
         return j(200, { ok: true });
       }

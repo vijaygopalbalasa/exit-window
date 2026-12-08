@@ -2,6 +2,19 @@
 // Missing data is "unknown", never a pass.
 
 const RANK = { ok: 0, note: 0, unknown: 1, warn: 2, bad: 3 };
+
+// Issuers whose mint or freeze authority is normal. This is a fixed list of mint addresses, never a rule that
+// token data (pool age, liquidity, scores) can satisfy, because an attacker can shape all of that.
+const ISSUERS = {
+  EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v: { mint: "Circle, the issuer, can mint more USDC by design.", freeze: "Circle can freeze USDC by design." },
+  Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB: { mint: "Tether, the issuer, can mint more USDT by design.", freeze: "Tether can freeze USDT by design." },
+  "2b1kV6DkPAnxd5ixfnxCpjxmKwqjjaYmCZfHsFu24GXo": { mint: "Paxos, the issuer, can mint more PYUSD by design.", freeze: "Paxos can freeze PYUSD by design." },
+  HzwqbKZw8HxMN6bF2yFZNrht3c2iXXzpKcFu7uBEDKtr: { mint: "Circle, the issuer, can mint more EURC by design.", freeze: "Circle can freeze EURC by design." },
+  mSoLzYCxHdYgdzU16g5QSh3i5K3z3KZK7ytfqcJm7So: { mint: "Marinade's staking program mints new mSOL when people stake, by design.", freeze: "Marinade can freeze mSOL by design." },
+  J1toso1uCk3RLmjorhTtrVwY9HJ7X8V9yYac6Y7kGCPn: { mint: "Jito's staking program mints new JitoSOL when people stake, by design.", freeze: "Jito can freeze JitoSOL by design." },
+  bSo13r4TkiE4KumL71LsHTPpL2euBYLFx6h9HP3piy1: { mint: "BlazeStake's staking program mints new bSOL when people stake, by design.", freeze: "BlazeStake can freeze bSOL by design." },
+  "5oVNBeEEQvYi1cX3ir8Dx5n1P7pdxydbGF2X4TxVusJm": { mint: "Sanctum's program mints new INF when people deposit, by design.", freeze: "Sanctum can freeze INF by design." },
+};
 const SRC = "CoinGecko";
 
 export function parseTokenPools(json) {
@@ -16,6 +29,7 @@ export function parseTokenPools(json) {
         name: a.name || null,
         createdAt: a.pool_created_at || null,
         reserveUsd: n(a.reserve_in_usd),
+        quoteLiqUsd: null, // filled from pools/multi composition; null means not confirmed
         tx: { h1: h1 ? { buys: n(h1.buys), sells: n(h1.sells) } : null },
       };
     })
@@ -38,25 +52,30 @@ const usd = (v) => "$" + Math.round(v).toLocaleString("en-US");
 export function buildVerdict({ info, pools, now = Date.now() }) {
   const lines = [];
   const i = info || {};
-  let top = pools && pools.length ? pools[0] : null;
-  // A token that has traded for months with deep liquidity and a decent CoinGecko score is "established".
-  // Stablecoin issuers and staking pools hold mint or freeze authority by design, so that alone is explained, not flagged.
-  // The test uses an old pool with real depth, because a brand-new pool can report any reserve figure but cannot fake its age.
+  const list = pools || [];
   const age = (p) => (p.createdAt && Number.isFinite(Date.parse(p.createdAt)) ? now - Date.parse(p.createdAt) : null);
-  const anchor = (pools || []).filter((p) => age(p) !== null && age(p) >= 90 * 86_400_000 && p.reserveUsd >= 250_000).sort((a, b) => age(b) - age(a))[0] || null;
-  const established = !!anchor && (i.gtScore === null || i.gtScore === undefined || i.gtScore >= 30);
-  if (established) top = anchor;
+  // Real depth is the quote-token side of a pool, doubled. The headline USD reserve counts the token's own
+  // price, which a few tiny trades can inflate, so it is never used for a pass.
+  const depth = (p) => (Number.isFinite(p.quoteLiqUsd) ? 2 * p.quoteLiqUsd : null);
+  const measured = list.filter((p) => depth(p) !== null).sort((a, b) => depth(b) - depth(a));
+  const gtOk = Number.isFinite(i.gtScore);
+  const oldDeep = measured.filter((p) => age(p) !== null && age(p) >= 90 * 86_400_000 && depth(p) >= 250_000).sort((a, b) => age(b) - age(a))[0] || null;
+  const established = !!oldDeep && gtOk && i.gtScore >= 30;
+  const top = established ? oldDeep : measured[0] || list[0] || null;
   const topAge = top ? age(top) : null;
-  const estNote = established ? " It has traded for " + ageText(topAge) + " with " + usd(top.reserveUsd) + " of liquidity in its main pool." : "";
+  const topDepth = top ? depth(top) : null;
+  const young = topAge === null || topAge < 30 * 86_400_000;
+  const issuer = i.mint && Object.prototype.hasOwnProperty.call(ISSUERS, i.mint) ? ISSUERS[i.mint] : null;
+  const thin = topDepth === null || topDepth < 50_000;
 
   lines.push(
     i.mintAuthority === false ? L("mint", "ok", "Nobody can mint more of this token.")
-    : i.mintAuthority === true ? (established ? L("mint", "note", "The issuer can mint more of this token, as stablecoin and staking issuers do by design." + estNote) : L("mint", "bad", "The creator can still mint unlimited new tokens."))
+    : i.mintAuthority === true ? (issuer ? L("mint", "note", issuer.mint) : young || thin ? L("mint", "bad", "The creator can still mint unlimited new tokens.") : L("mint", "warn", "The creator can still mint more of this token."))
     : L("mint", "unknown", "Could not check whether new tokens can be minted."),
   );
   lines.push(
     i.freezeAuthority === false ? L("freeze", "ok", "Nobody can freeze your tokens.")
-    : i.freezeAuthority === true ? (established ? L("freeze", "note", "The issuer can freeze wallets, as regulated stablecoin issuers do by design." + estNote) : L("freeze", "bad", "The creator can freeze wallets holding this token."))
+    : i.freezeAuthority === true ? (issuer ? L("freeze", "note", issuer.freeze) : young || thin ? L("freeze", "bad", "The creator can freeze wallets holding this token.") : L("freeze", "warn", "The creator can still freeze wallets holding this token."))
     : L("freeze", "unknown", "Could not check whether wallets can be frozen."),
   );
   lines.push(
@@ -64,41 +83,43 @@ export function buildVerdict({ info, pools, now = Date.now() }) {
     : i.honeypot === "no" ? L("honeypot", "ok", "Not flagged as a honeypot.")
     : L("honeypot", "unknown", "Honeypot check has no result for this token."),
   );
+  const t10 = i.top10Pct;
+  const t10txt = Number.isFinite(t10) ? "The top 10 wallets hold " + t10.toFixed(0) + "% of the supply." : "";
   lines.push(
-    i.top10Pct === null || i.top10Pct === undefined ? L("holders", "unknown", "Holder spread is not available yet.")
-    : established ? L("holders", i.top10Pct >= 70 ? "warn" : i.top10Pct >= 30 ? "note" : "ok", "The top 10 wallets hold " + i.top10Pct.toFixed(0) + "% of the supply. For a token this established that usually includes pools and treasuries.")
-    : i.top10Pct >= 50 ? L("holders", "bad", "The top 10 wallets hold " + i.top10Pct.toFixed(0) + "% of the supply.")
-    : i.top10Pct >= 30 ? L("holders", "warn", "The top 10 wallets hold " + i.top10Pct.toFixed(0) + "% of the supply.")
-    : L("holders", "ok", "The top 10 wallets hold " + i.top10Pct.toFixed(0) + "% of the supply."),
+    !Number.isFinite(t10) ? L("holders", "unknown", "Holder spread is not available yet.")
+    : t10 >= 90 ? L("holders", "bad", t10txt)
+    : established ? L("holders", t10 >= 70 ? "warn" : t10 >= 30 ? "note" : "ok", t10 >= 30 ? t10txt + " For a token this established that usually includes pools and treasuries." : t10txt)
+    : t10 >= 50 ? L("holders", "bad", t10txt)
+    : t10 >= 30 ? L("holders", "warn", t10txt)
+    : L("holders", "ok", t10txt),
   );
   if (i.devHoldingPct !== null && i.devHoldingPct !== undefined && i.devHoldingPct >= 20) {
     lines.push(L("dev", "warn", "The creator wallet still holds " + i.devHoldingPct.toFixed(0) + "% of the supply."));
   }
 
-  if (top && top.createdAt && Number.isFinite(Date.parse(top.createdAt))) {
-    const ms = now - Date.parse(top.createdAt);
-    lines.push(ms < 24 * 3_600_000 ? L("age", "warn", "The main pool is only " + ageText(ms) + " old.") : L("age", "ok", "The main pool is " + ageText(ms) + " old."));
+  if (topAge !== null) {
+    lines.push(topAge < 24 * 3_600_000 ? L("age", "warn", "The main pool is only " + ageText(topAge) + " old.") : L("age", "ok", "The main pool is " + ageText(topAge) + " old."));
   } else lines.push(L("age", "unknown", "Pool age is not available."));
 
   lines.push(
     !top ? L("liquidity", "unknown", "No pool with liquidity was found.")
-    : top.reserveUsd < 5_000 ? L("liquidity", "bad", "Only " + usd(top.reserveUsd) + " of liquidity: a small sale moves the price a lot.")
-    : top.reserveUsd < 50_000 ? L("liquidity", "warn", usd(top.reserveUsd) + " of liquidity in the main pool.")
-    : L("liquidity", "ok", usd(top.reserveUsd) + " of liquidity in the main pool."),
+    : topDepth === null ? L("liquidity", "unknown", "Could not confirm how much real liquidity the main pool has.")
+    : topDepth < 5_000 ? L("liquidity", "bad", "Only " + usd(topDepth) + " of real liquidity: a small sale moves the price a lot.")
+    : topDepth < 50_000 ? L("liquidity", "warn", usd(topDepth) + " of real liquidity in the main pool.")
+    : L("liquidity", "ok", usd(topDepth) + " of real liquidity in the main pool."),
   );
 
   let hb = 0, hs = 0, any = false;
-  for (const p of pools || []) {
+  for (const p of list) {
     const h = p.tx && p.tx.h1;
     if (h && h.buys !== null && h.sells !== null) { hb += h.buys; hs += h.sells; any = true; }
   }
-  const h1 = any ? { buys: hb, sells: hs } : null;
-  if (h1 && h1.buys + h1.sells >= 30) {
-    const share = h1.sells / (h1.buys + h1.sells);
+  if (any && hb + hs >= 30) {
+    const share = hs / (hb + hs);
     lines.push(share >= 0.65 ? L("sells", "warn", Math.round(share * 100) + "% of trades in the last hour were sells.") : L("sells", "ok", Math.round(share * 100) + "% of trades in the last hour were sells."));
   } else lines.push(L("sells", "unknown", "Too few trades in the last hour to read."));
 
-  if (i.gtScore !== null && i.gtScore !== undefined) {
+  if (gtOk) {
     lines.push(i.gtScore < 30 ? L("score", "warn", "CoinGecko's GT Score is low (" + Math.round(i.gtScore) + " of 100).") : L("score", "ok", "CoinGecko's GT Score is " + Math.round(i.gtScore) + " of 100."));
   }
 

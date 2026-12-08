@@ -26,6 +26,8 @@ function friendly(status: number, code: string): string {
   if (code === 'not_found' || code === 'no_pool') return 'CoinGecko has no data for this token yet.'
   if (code === 'bad_mint') return 'That is not a valid Solana token address.'
   if (code === 'rate_limited') return 'Too many checks in a minute. Try again shortly.'
+  if (code === 'busy') return 'Exit Window is at its daily data limit. Try again tomorrow, or check a token you already looked at.'
+  if (code === 'daily_limit') return 'You have used today\'s share of checks. Try again tomorrow.'
   if (code === 'upstream') return 'CoinGecko did not answer. Try again in a moment.'
   if (code === 'watch_limit') return 'You are watching the maximum number of tokens.'
   if (code === 'siws_failed') return 'Wallet sign-in was rejected. Try again.'
