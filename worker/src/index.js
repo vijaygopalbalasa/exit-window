@@ -6,6 +6,7 @@ import { tick } from "./watcher.js";
 import { budgeted } from "./budget.js";
 import { makeHandler } from "./handler.js";
 import { hasSgt } from "./sgt.js";
+import { readPumpswapCreator } from "./lp.js";
 
 // 500k calls must last to Dec 22. Verdicts get at most 9,000 upstream calls a day and the watcher 6,000.
 const VERDICT_CAP = 9000;
@@ -31,7 +32,7 @@ function deps(env) {
 // Daily limits and budgets live in D1 and hold across isolates.
 const handle = makeHandler((env) => {
   const d = deps(env);
-  return createApp({ ...d, cg: budgeted({ cg: d.cg, store: d.store, bucket: "verdict", cap: VERDICT_CAP }), siwsDomain: env.SIWS_DOMAIN, secret: env.SESSION_SECRET, proxySecret: env.PROXY_SECRET || "", sgtCheck: (address) => hasSgt({ address, rpcUrl: env.SOLANA_RPC || undefined }) });
+  return createApp({ ...d, cg: budgeted({ cg: d.cg, store: d.store, bucket: "verdict", cap: VERDICT_CAP }), siwsDomain: env.SIWS_DOMAIN, secret: env.SESSION_SECRET, proxySecret: env.PROXY_SECRET || "", sgtCheck: (address) => hasSgt({ address, rpcUrl: env.SOLANA_RPC || undefined }), lpCheck: ({ pool, mint }) => readPumpswapCreator({ pool, mint, rpcUrl: env.SOLANA_RPC || undefined }) });
 });
 
 export default {

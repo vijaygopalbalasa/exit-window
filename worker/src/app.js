@@ -56,7 +56,7 @@ const randomNonce = () => {
   return Array.from(b, (x) => a[x % a.length]).join("");
 };
 
-export function createApp({ store, cg, push, siwsDomain, secret, now = Date.now, ipDailyCap = IP_DAILY_CAP, proxySecret = "", sgtCheck = async () => null }) {
+export function createApp({ store, cg, push, siwsDomain, secret, now = Date.now, ipDailyCap = IP_DAILY_CAP, proxySecret = "", sgtCheck = async () => null, lpCheck = async () => null }) {
   const verdictCache = new Map();
   const hits = new Map();
 
@@ -176,7 +176,12 @@ export function createApp({ store, cg, push, siwsDomain, secret, now = Date.now,
     if (!parsed) return { upstream: true };
     const plist = parseTokenPools(pools.json);
     if ((await withDepth(plist)) === "busy") return { busy: true };
-    const verdict = buildVerdict({ info: parsed, pools: plist, now: now() });
+    let verdict = buildVerdict({ info: parsed, pools: plist, now: now() });
+    // For a PumpSwap main pool, read who created it on chain (cached with the verdict).
+    const topPool = plist.find((p) => p.address === verdict.pool);
+    if (topPool && topPool.dex === "pumpswap" && verdict.checks.some((l) => l.id === "withdraw")) {
+      verdict = buildVerdict({ info: parsed, pools: plist, lp: await lpCheck({ pool: topPool.address, mint }), now: now() });
+    }
     if (verdict.market && verdict.pool) verdict.market.spark = await sparkline(verdict.pool);
     const value = { verdict };
     verdictCache.set(mint, { at: now(), value });

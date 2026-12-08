@@ -483,3 +483,25 @@ test("/v1/me is rate limited like the other routes and needs a session", async (
   for (let i = 0; i < 40; i++) last = (await ctx.app(req("/v1/me", { headers: h }))).status;
   assert.equal(last, 429);
 });
+
+test("the verdict reads the PumpSwap pool creator on chain once per cache window, and a failed read leaves an unknown line", async () => {
+  let reads = 0;
+  const pools = JSON.parse(JSON.stringify(fx("token_pools.json")));
+  pools.data = pools.data.slice(0, 1);
+  pools.data[0].relationships = { dex: { data: { id: "pumpswap" } } };
+  pools.data[0].attributes.pool_created_at = "2026-12-09T10:00:00Z";
+  const cg = { async get(p) {
+    if (p.endsWith("/info")) return { ok: true, status: 200, json: fx("token_info.json") };
+    if (p.includes("/ohlcv/")) return { ok: false, status: 500, json: null };
+    if (p.includes("/pools")) return { ok: true, status: 200, json: pools };
+    return { ok: false, status: 404, json: null };
+  } };
+  const ctx = mk({ cg, lpCheck: async () => { reads++; return "wallet"; } });
+  const v = await json(await ctx.app(req("/v1/verdict/" + MINT)));
+  assert.equal(v.checks.find((l) => l.id === "withdraw").level, "warn");
+  await ctx.app(req("/v1/verdict/" + MINT));
+  assert.equal(reads, 1);
+  const ctx2 = mk({ cg, lpCheck: async () => null });
+  const v2 = await json(await ctx2.app(req("/v1/verdict/" + MINT)));
+  assert.match(v2.lines.find((l) => l.id === "unknown").text, /who can withdraw/);
+});

@@ -28,6 +28,7 @@ export function parseTokenPools(json) {
         address: a.address,
         name: a.name || null,
         createdAt: a.pool_created_at || null,
+        dex: (r.relationships && r.relationships.dex && r.relationships.dex.data && r.relationships.dex.data.id) || null,
         reserveUsd: n(a.reserve_in_usd),
         priceUsd: n(a.base_token_price_usd),
         change1h: n(a.price_change_percentage && a.price_change_percentage.h1),
@@ -60,7 +61,9 @@ export function mainPool(pools) {
   return measured[0] || list[0] || null;
 }
 
-export function buildVerdict({ info, pools, now = Date.now() }) {
+const CURVES = new Set(["pump-fun", "meteora-dbc"]);
+
+export function buildVerdict({ info, pools, lp, now = Date.now() }) {
   const lines = [];
   const i = info || {};
   const list = pools || [];
@@ -135,6 +138,20 @@ export function buildVerdict({ info, pools, now = Date.now() }) {
     lines.push(i.gtScore < 30 ? L("score", "warn", "CoinGecko's GT Score is low (" + Math.round(i.gtScore) + " of 100).") : L("score", "ok", "CoinGecko's GT Score is " + Math.round(i.gtScore) + " of 100."));
   }
 
+  // Can the liquidity vanish in one transaction? Only said where the pool type or the chain tells us. Established
+  // pools are not second-guessed, and pool types we have not checked get no line.
+  if (top && top.dex && !established) {
+    if (CURVES.has(top.dex)) {
+      lines.push(L("withdraw", "note", "This token is still on its launch curve, so there is no separate liquidity owner who can pull the pool out. The price can still fall hard."));
+    } else if (top.dex === "pumpswap") {
+      if (lp === "wallet") lines.push({ id: "withdraw", level: "warn", text: "This pool was created by a regular wallet. Unless that wallet burned or locked the liquidity (we cannot see that), it can take all of it out in one transaction.", source: "Solana RPC" });
+      else if (lp === "migration") lines.push({ id: "withdraw", level: "note", text: "This pool was created by pump.fun's own graduation, not by a wallet (read on Solana).", source: "Solana RPC" });
+      else lines.push({ id: "withdraw", level: "unknown", text: "Could not read who created this pool.", source: "Solana RPC" });
+    } else if (top.dex === "meteora-damm-v2") {
+      lines.push(L("withdraw", "warn", "In this pool type, whoever added the liquidity can withdraw it in one transaction unless they locked it. We cannot see locks."));
+    }
+  }
+
   // "unknown" only sets the headline when most core checks came back empty. An unchecked honeypot flag
   // is common even on large tokens and stays a visible line without changing the headline.
   let level = "ok";
@@ -142,7 +159,7 @@ export function buildVerdict({ info, pools, now = Date.now() }) {
   const core = lines.filter((l) => ["mint", "freeze", "holders", "liquidity", "age"].includes(l.id));
   if (level === "ok" && core.filter((l) => l.level === "unknown").length >= 3) level = "unknown";
   const headline = { bad: "High risk", warn: "Be careful", unknown: "Not enough data", ok: "No red flags found" }[level];
-  const LABEL = { mint: "mint authority", freeze: "freeze authority", honeypot: "honeypot check", holders: "holder spread", age: "pool age", liquidity: "liquidity", sells: "recent trades", score: "GT Score", dev: "creator holding" };
+  const LABEL = { mint: "mint authority", freeze: "freeze authority", honeypot: "honeypot check", holders: "holder spread", age: "pool age", liquidity: "liquidity", sells: "recent trades", score: "GT Score", dev: "creator holding", withdraw: "who can withdraw the liquidity" };
   const unknown = lines.filter((l) => l.level === "unknown");
   const shown = unknown.length ? [...lines.filter((l) => l.level !== "unknown"), L("unknown", "unknown", "No data yet for: " + unknown.map((l) => LABEL[l.id] || l.id).join(", ") + ".")] : lines;
   const market = top ? { priceUsd: Number.isFinite(top.priceUsd) ? top.priceUsd : null, change1h: Number.isFinite(top.change1h) ? top.change1h : null, spark: null } : null;

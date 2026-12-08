@@ -62,7 +62,20 @@ We ran the watcher log-only over about 70 brand-new Solana pools (pump.fun, Pump
 
 What this means for the pitch: the useful alerts are gradual drains and sell-pressure spikes; an instant liquidity pull cannot be warned about by polling, which is why the verdict card also checks authorities, holder concentration and real liquidity before you buy.
 
-## Repo layout
+### The before-you-buy line for single-transaction pulls
+
+Because most pulls cannot be beaten by polling, the verdict card now carries a line, "who can withdraw the liquidity", for the pool types we can say something true about:
+
+- **PumpSwap:** we read the pool account on Solana (public RPC) and compare its creator with pump.fun's own graduation address for that token. A pool made by pump.fun's graduation is shown as a note. A pool made by a regular wallet is a warning: unless that wallet burned or locked the liquidity (we cannot see that), it can take all of it out in one transaction.
+- **Meteora DAMM v2:** judged by pool type only. Whoever added the liquidity can withdraw it in one transaction unless they locked it, and we cannot see locks, so the line says that.
+- **Launch curves (pump.fun, Meteora DBC):** a note that no separate liquidity owner exists. It does not say the price is safe.
+- Pools of any other type get no line, and an established pool (90 days or older, $250k or more of real depth, a GT Score of 30 or more) is not second-guessed.
+
+How it scores on the pools we recorded (`scripts/score-vanish.mjs`, rules applied to the logs, PumpSwap creators read on chain):
+
+- First log: all 20 of the 20 single-transaction pulls (12 Meteora DAMM v2, 8 PumpSwap) would have carried the warning before the pull. All 8 PumpSwap pulls were wallet-created pools. The 2 PumpSwap pools that only drained partway (36% and 42%) were pump.fun graduations and would have got the note, not the warning.
+- Second log (45 pools watched for about 25 minutes, a different set of pools): 7 lost 95% or more. 4 would have been flagged (3 PumpSwap, 1 DAMM v2). The other 3 were pump.fun launch curves that went to nothing, which this line does not cover. Across both logs, 24 of 27 pulls would have been flagged.
+- The cost: in the second log 9 pools got the warning and 4 of them were pulled within that window, so 5 were not (yet). That is a short window on a small set, so it says the warning is common on fresh pools and not a precision figure. The first log only recorded pools that alerted, so it has no such count.
 
 - `app/` the Android app
 - `worker/` Cloudflare Worker: verdict, SIWS, watcher (cron, every minute), FCM sender. Tests: `cd worker && node --test`

@@ -137,3 +137,52 @@ test("price and one-hour change of the main pool ride along for the card", () =>
   assert.equal(v.market.priceUsd, 0.0123);
   assert.equal(v.market.change1h, -4.2);
 });
+
+const withdraw = (v) => v.checks.find((l) => l.id === "withdraw");
+
+test("parseTokenPools carries the dex id", () => {
+  const f = fx("token_pools.json");
+  f.data[0].relationships = { dex: { data: { id: "pumpswap" } } };
+  assert.equal(parseTokenPools(f).find((p) => p.dex === "pumpswap") !== undefined, true);
+});
+
+test("a young Meteora DAMM v2 pool warns that the liquidity owner can withdraw it in one transaction, worded by pool type", () => {
+  const v = buildVerdict({ info: goodInfo(), pools: [pool({ dex: "meteora-damm-v2", createdAt: "2026-12-09T10:00:00Z", reserveUsd: 40_000 })], now: NOW });
+  const l = withdraw(v);
+  assert.equal(l.level, "warn");
+  assert.match(l.text, /one transaction/);
+  assert.match(l.text, /cannot see/i);
+  assert.equal(v.level === "ok", false);
+});
+
+test("an established pool of that type gets no withdraw line", () => {
+  const v = buildVerdict({ info: goodInfo(), pools: [pool({ dex: "meteora-damm-v2", createdAt: "2025-01-01T00:00:00Z", reserveUsd: 900_000 })], now: NOW });
+  assert.equal(withdraw(v), undefined);
+});
+
+test("PumpSwap: wallet-created warns, pump.fun graduation is a note, unread is unknown, all labelled as read on chain", () => {
+  const young = (lp) => buildVerdict({ info: goodInfo(), pools: [pool({ dex: "pumpswap", createdAt: "2026-12-09T10:00:00Z", reserveUsd: 40_000 })], lp, now: NOW });
+  const w = withdraw(young("wallet"));
+  assert.equal(w.level, "warn");
+  assert.equal(w.source, "Solana RPC");
+  assert.match(w.text, /regular wallet/);
+  assert.match(w.text, /one transaction/);
+  const m = withdraw(young("migration"));
+  assert.equal(m.level, "note");
+  assert.match(m.text, /pump\.fun/);
+  assert.equal(withdraw(young(null)).level, "unknown");
+  assert.equal(withdraw(young(undefined)).level, "unknown");
+});
+
+test("tokens still on a launch curve say there is no liquidity owner to pull it", () => {
+  for (const dex of ["pump-fun", "meteora-dbc"]) {
+    const l = withdraw(buildVerdict({ info: goodInfo(), pools: [pool({ dex, createdAt: "2026-12-09T10:00:00Z", reserveUsd: 5_000 })], now: NOW }));
+    assert.equal(l.level, "note");
+    assert.match(l.text, /launch curve/);
+  }
+});
+
+test("a pool type we have not checked gets no line, never a guess", () => {
+  const v = buildVerdict({ info: goodInfo(), pools: [pool({ dex: "orca", createdAt: "2026-12-09T10:00:00Z", reserveUsd: 40_000 })], now: NOW });
+  assert.equal(withdraw(v), undefined);
+});
