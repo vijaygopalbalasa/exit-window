@@ -15,7 +15,8 @@ const SGT_TTL_MS = 24 * 3_600_000;
 const SGT_RETRY_MS = 10 * 60_000;
 const VERDICT_TTL_MS = 60_000;
 const NEGATIVE_TTL_MS = 10 * 60_000;
-export const IP_DAILY_CAP = 300; // upstream verdict lookups per IP per UTC day (cache hits are free)
+export const IP_DAILY_CAP = 300;
+const WITHDRAW_SCAN_CAP = 300; // real withdrawable-pool scans per UTC day, across all callers // upstream verdict lookups per IP per UTC day (cache hits are free)
 const RATE = { windowMs: 60_000, max: 30 };
 const NET = "solana";
 
@@ -58,7 +59,7 @@ const randomNonce = () => {
   return Array.from(b, (x) => a[x % a.length]).join("");
 };
 
-export function createApp({ store, cg, push, siwsDomain, secret, now = Date.now, ipDailyCap = IP_DAILY_CAP, proxySecret = "", sgtCheck = async () => null, lpCheck = async () => null }) {
+export function createApp({ store, cg, push, siwsDomain, secret, now = Date.now, ipDailyCap = IP_DAILY_CAP, withdrawScanCap = WITHDRAW_SCAN_CAP, proxySecret = "", sgtCheck = async () => null, lpCheck = async () => null }) {
   const verdictCache = new Map();
   const hits = new Map();
 
@@ -96,11 +97,35 @@ export function createApp({ store, cg, push, siwsDomain, secret, now = Date.now,
   // at most 4 candidates per refresh, cached 10 minutes when found and 5 when not, so it stays well inside the verdict budget.
   // It reads verdicts without charging the caller's per-IP share.
   const WITHDRAW_DEXES = new Set(["pumpswap", "meteora-damm-v2"]);
-  let withdrawFound = null;
-  async function withdrawToken() {
-    if (withdrawFound && now() - withdrawFound.at < (withdrawFound.value ? 10 : 5) * 60_000) return withdrawFound.value;
+  let withdrawFound = null; // { at, value, failed }
+  let withdrawInflight = null;
+  const day = () => new Date(now()).toISOString().slice(0, 10);
+  // Returns { value } (a token or null for "none live") or { error }: "upstream", "limited" (this IP is over its share) or "busy" (the day's scan cap).
+  // One scan at a time is shared by every concurrent caller; a scan is charged once to the global daily cap and once to the caller's IP;
+  // a failed read is remembered for 60 s. Every upstream call goes through the verdict budget counter.
+  async function withdrawToken(ip) {
+    if (withdrawFound) {
+      const age = now() - withdrawFound.at;
+      if (age < (withdrawFound.failed ? 60_000 : withdrawFound.value ? 10 * 60_000 : 5 * 60_000)) return withdrawFound.failed ? { error: "upstream" } : { value: withdrawFound.value };
+    }
+    if (withdrawInflight) return withdrawInflight;
+    // The in-flight promise is set before the first await, so callers that arrive together all share it.
+    withdrawInflight = (async () => {
+      let overCap = false;
+      try { overCap = (await store.bumpUsage("scan:" + day())) > withdrawScanCap; } catch { /* the budget counter still limits the calls */ }
+      if (overCap) return { error: "busy" };
+      if (!(await ipAllowed(ip))) return { error: "limited" };
+      return scanWithdraw();
+    })().finally(() => { withdrawInflight = null; });
+    return withdrawInflight;
+  }
+
+  async function scanWithdraw() {
     const r = await cg.get("/onchain/networks/" + NET + "/new_pools");
-    if (!r.ok || !r.json || !Array.isArray(r.json.data)) return null;
+    if (!r.ok || !r.json || !Array.isArray(r.json.data)) {
+      withdrawFound = { at: now(), value: null, failed: true };
+      return { error: "upstream" };
+    }
     let value = null;
     let looked = 0;
     for (const d of r.json.data) {
@@ -122,7 +147,7 @@ export function createApp({ store, cg, push, siwsDomain, secret, now = Date.now,
       }
     }
     withdrawFound = { at: now(), value };
-    return value;
+    return { value };
   }
 
   let fresh = null;
@@ -255,8 +280,11 @@ export function createApp({ store, cg, push, siwsDomain, secret, now = Date.now,
       if ((path === "/v1/fresh" || path === "/v1/fresh/withdraw") && method === "GET") {
         if (limited(clientIp(request))) return j(429, { error: "rate_limited" });
         if (path === "/v1/fresh/withdraw") {
-          const w = await withdrawToken();
-          return w ? j(200, w) : j(404, { error: "none_live" });
+          const w = await withdrawToken(clientIp(request));
+          if (w.error === "limited") return j(429, { error: "daily_limit" });
+          if (w.error === "busy") return j(503, { error: "busy" });
+          if (w.error) return j(502, { error: "upstream" });
+          return w.value ? j(200, w.value) : j(404, { error: "none_live" });
         }
         const f = await freshToken();
         return f ? j(200, f) : j(502, { error: "upstream" });

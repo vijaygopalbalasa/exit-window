@@ -240,3 +240,10 @@ test("v0.5.3: CoinGecko's exact 0 for a 1 h price change means no movement data 
   assert.equal(v("-3.2"), -3.2);
   assert.equal(v(undefined), null);
 });
+
+test("v0.5.3: the 1 h change is not shown for a main pool younger than an hour", () => {
+  const young = buildVerdict({ info: goodInfo(), pools: [pool({ createdAt: new Date(NOW - 10 * 60_000).toISOString(), change1h: 0.04 })], now: NOW });
+  assert.equal(young.market.change1h, null);
+  const old = buildVerdict({ info: goodInfo(), pools: [pool({ createdAt: new Date(NOW - 3 * 3600_000).toISOString(), change1h: 4.2 })], now: NOW });
+  assert.equal(old.market.change1h, 4.2);
+});

@@ -213,7 +213,7 @@ export function CheckFeatureEntry() {
             </Button>
           ) : (
             <Button variant="outline" onPress={() => router.navigate('/wallet')}>
-              Turn on alerts in the Wallet tab to watch this token
+              Turn on alerts to watch
             </Button>
           )}
         </View>

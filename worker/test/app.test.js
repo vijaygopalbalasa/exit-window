@@ -616,3 +616,66 @@ test("v0.5.3: watching a token whose pool is named with a bare glyph stores a re
   assert.notEqual(w.label, "(R)");
   assert.ok(w.label.length > 3);
 });
+
+// ---- v0.5.3 security review: the withdrawable-pool scan is single-flight, failure-cached and charged ----
+function scanCg({ counts, fail = false, delay = 0 }) {
+  const base = withdrawCg({ dexOf: { [M1]: "meteora-damm-v2", [M2]: "raydium", [M3]: "raydium", [M4]: "raydium" }, counts });
+  return { async get(p) {
+    if (p.includes("/new_pools")) { counts.newPools = (counts.newPools || 0) + 1; if (delay) await new Promise((r) => setTimeout(r, delay)); if (fail) return { ok: false, status: 500, json: null }; }
+    return base.get(p);
+  } };
+}
+
+test("concurrent callers of /v1/fresh/withdraw share one scan (single flight)", async () => {
+  const counts = { n: 0 };
+  const ctx = mk({ cg: scanCg({ counts, delay: 20 }) });
+  const rs = await Promise.all(Array.from({ length: 8 }, () => ctx.app(req("/v1/fresh/withdraw", { headers: { "cf-connecting-ip": "5.5.5." + Math.floor(Math.random() * 200) } }))));
+  assert.ok(rs.every((r) => r.status === 200));
+  assert.equal(counts.newPools, 1);
+});
+
+test("a failed new_pools read is cached for 60 s, then tried again", async () => {
+  const counts = { n: 0 };
+  let t = NOW;
+  const ctx = mk({ cg: scanCg({ counts, fail: true }), now: () => t });
+  assert.equal((await ctx.app(req("/v1/fresh/withdraw"))).status, 502);
+  assert.equal((await ctx.app(req("/v1/fresh/withdraw"))).status, 502);
+  assert.equal(counts.newPools, 1);
+  t += 61_000;
+  await ctx.app(req("/v1/fresh/withdraw"));
+  assert.equal(counts.newPools, 2);
+});
+
+test("each real scan is charged to the calling IP once, and a cache hit is free", async () => {
+  const counts = { n: 0 };
+  const ctx = mk({ cg: scanCg({ counts }), ipDailyCap: 2 });
+  const h = { headers: { "cf-connecting-ip": "7.7.7.7" } };
+  assert.equal((await ctx.app(req("/v1/fresh/withdraw", h))).status, 200); // scan: charge 1
+  assert.equal((await ctx.app(req("/v1/fresh/withdraw", h))).status, 200); // cached: free
+  assert.equal((await ctx.app(req("/v1/verdict/" + M3, h))).status, 200); // charge 2
+  assert.equal((await ctx.app(req("/v1/verdict/" + M4, h))).status, 429); // over the share
+});
+
+test("an IP that is over its daily share cannot start a scan, but still reads a cached result", async () => {
+  const counts = { n: 0 };
+  let t = NOW;
+  const ctx = mk({ cg: scanCg({ counts }), ipDailyCap: 1, now: () => t });
+  const a = { headers: { "cf-connecting-ip": "8.8.8.1" } }, b = { headers: { "cf-connecting-ip": "8.8.8.2" } };
+  assert.equal((await ctx.app(req("/v1/fresh/withdraw", a))).status, 200); // a's one lookup
+  t += 11 * 60_000; // cache expired
+  assert.equal((await ctx.app(req("/v1/fresh/withdraw", a))).status, 429);
+  assert.equal(counts.newPools, 1);
+  assert.equal((await ctx.app(req("/v1/fresh/withdraw", b))).status, 200); // another IP can start one
+});
+
+test("scans are also capped globally per day, so many IPs cannot burn the budget", async () => {
+  const counts = { n: 0 };
+  let t = NOW;
+  const ctx = mk({ cg: scanCg({ counts }), withdrawScanCap: 2, now: () => t });
+  for (let i = 0; i < 3; i++) {
+    const r = await ctx.app(req("/v1/fresh/withdraw", { headers: { "cf-connecting-ip": "9.9.9." + i } }));
+    if (i < 2) assert.equal(r.status, 200); else assert.equal(r.status, 503);
+    t += 11 * 60_000;
+  }
+  assert.equal(counts.newPools, 2);
+});
