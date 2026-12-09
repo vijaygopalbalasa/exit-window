@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Seeker day: one script, one human step. The owner unlocks the phone and approves the wallet sign-in; everything else is driven over adb.
-#   ./scripts/seeker-session.sh run    <adb-serial> [wait-minutes]   pick 3 live withdrawable pools, sign-in check, watch them, record, lock, wait for a real alert
+#   ./scripts/seeker-session.sh run    <adb-serial> [wait-minutes]   pick 3 live withdrawable pools, sign-in check, watch them, record, lock, wait for a real alert (else a labelled test alert)
 #   ./scripts/seeker-session.sh review <name>                        pull nothing new; cut a 1 fps contact sheet from shots/seeker/raw/<name>-*.mp4 for a person to inspect
 #   ./scripts/seeker-session.sh export <name> <crop W:H:X:Y> <name-out>   crop the raw clips into shots/seeker/cut/. Refuses unless review was done (shots/seeker/raw/<name>.reviewed exists)
 #
@@ -28,8 +28,8 @@ find_text() {
 tap_text() { local p; p="$(find_text "$1")"; [ -n "$p" ] || return 1; adbs shell input swipe $p $p 120; }
 wait_text() { local t=0; while [ "$t" -lt "${2:-40}" ]; do [ -n "$(find_text "$1")" ] && return 0; sleep 2; t=$((t + 2)); done; return 1; }
 # Number of notifications our app currently has posted (count only, content is never printed).
-ours() { adbs shell dumpsys notification --noredact 2>/dev/null | grep -c "pkg=$PKG" || true; }
-# Package names (only) of notifications from other apps, so the owner can clear them before the lock-screen shot.
+ours() { adbs shell dumpsys notification 2>/dev/null | grep -c "pkg=$PKG" || true; }
+# Package names ONLY (grep -o keeps just "pkg=<name>"); titles and text are never printed, logged or saved.
 others() { adbs shell dumpsys notification 2>/dev/null | grep -o "pkg=[a-zA-Z0-9._]*" | sort -u | grep -v "pkg=$PKG" | grep -v "pkg=android$" | grep -v "pkg=com.android.systemui$" || true; }
 keyguard_up() { adbs shell dumpsys window 2>/dev/null | grep -Eq "mShowingLockscreen=true|isKeyguardShowing=true|mKeyguardShowing=true"; }
 
@@ -65,8 +65,8 @@ run)
   [ "$(echo "$MINTS" | grep -c .)" -ge 3 ] || { echo "fewer than 3 live withdrawable pools right now; wait a few minutes and run again"; echo "$MINTS"; exit 1; }
   echo "$MINTS"
 
-  echo "2/6 Other apps' notifications on the phone (names only). Clear them now: swipe down, Clear all."
-  others; read -r -p "   Cleared? Press Enter. " _
+  echo "2/6 These apps have notifications on the phone (package names only). Clear or silence these before we record:"
+  others; read -r -p "   Done? Press Enter. " _
 
   echo "3/6 YOUR ONE STEP: Wallet tab, Connect, approve in your wallet, approve the sign-in message."
   adbs shell am start -n "$PKG/.MainActivity" >/dev/null; sleep 3
@@ -92,7 +92,22 @@ run)
     N="$(ours)"; if [ "$N" -gt "$BASE" ]; then GOT=1; break; fi; sleep 3
   done
   if [ "$GOT" = 1 ]; then echo "   a real alert arrived. Recording 25 more seconds: TAP the alert now."; sleep 25
-  else echo "   no real alert within $WAIT minutes. Raw clip kept anyway; do NOT fake one. A test alert from the app is a labelled fallback."; fi
+  else
+    echo "   no real alert within $WAIT minutes. Fallback: our own TEST alert, labelled as a test in the cut (never passed off as real)."
+    adbs shell input keyevent KEYCODE_WAKEUP; echo "   Unlock the phone now."
+    t=0; while keyguard_up && [ "$t" -lt 120 ]; do sleep 2; t=$((t + 2)); done
+    if keyguard_up; then echo "   still locked after 2 minutes; skipping the fallback"; else
+      adbs shell am start -n "$PKG/.MainActivity" >/dev/null; sleep 2
+      tap_text "Wallet" || true; sleep 2
+      B2="$(ours)"
+      if tap_text "Send test alert"; then
+        touch "$RAW/$NAME.test-alert"
+        sleep 2; adbs shell input keyevent KEYCODE_SLEEP; sleep 2
+        t=0; while [ "$t" -lt 90 ]; do [ "$(ours)" -gt "$B2" ] && break; sleep 3; t=$((t + 3)); done
+        echo "   test alert sent; recording 25 more seconds: TAP the alert now."; sleep 25
+      else echo "   could not find the Send test alert button"; fi
+    fi
+  fi
   record_stop "$NAME"; trap - EXIT
   echo "6/6 Next: ./scripts/seeker-session.sh review $NAME   (then someone looks at the sheet before anything is cut)"
   echo "$NAME" > "$RAW/last-session"
@@ -111,7 +126,28 @@ review)
 export)
   NAME="${1:?usage: export <name> <W:H:X:Y> <out-name>}"; CROP="${2:?crop W:H:X:Y}"; OUT="${3:?out-name}"
   [ -f "$RAW/$NAME.reviewed" ] || { echo "refused: $RAW/$NAME.reviewed is missing. Inspect the review sheets first."; exit 1; }
-  i=0; for f in "$RAW/$NAME"-*.mp4; do i=$((i + 1)); ffmpeg -y -loglevel error -i "$f" -vf "crop=$CROP" -c:v libx264 -crf 18 -pix_fmt yuv420p -an "$CUT/$OUT-$i.mp4"; echo "$CUT/$OUT-$i.mp4"; done
+  IFS=: read -r CW CH _ _ <<< "$CROP"
+  CAP=""
+  # A test alert is never passed off as real: overlay a caption on every frame of this session's cut (this ffmpeg has no drawtext, so the caption is a PNG).
+  if [ -f "$RAW/$NAME.test-alert" ]; then
+    CAP="$REV/$NAME-testcaption.png"
+    python3 - "$CW" "$CAP" <<'PY'
+import sys
+from PIL import Image, ImageDraw, ImageFont
+w = int(sys.argv[1]); img = Image.new("RGBA", (w, 110), (0, 0, 0, 0)); d = ImageDraw.Draw(img)
+try: f = ImageFont.truetype("/System/Library/Fonts/Helvetica.ttc", 46)
+except Exception: f = ImageFont.load_default()
+t = "Test alert (not a real alert)"; b = d.textbbox((0, 0), t, font=f); tw = b[2] - b[0]
+d.rounded_rectangle(((w - tw) // 2 - 24, 10, (w + tw) // 2 + 24, 90), 16, fill=(0, 0, 0, 170)); d.text(((w - tw) // 2, 22), t, font=f, fill=(255, 255, 255, 255)); img.save(sys.argv[2])
+PY
+    echo "this session used a test alert: caption added to every cut"
+  fi
+  i=0; for f in "$RAW/$NAME"-*.mp4; do
+    i=$((i + 1))
+    if [ -n "$CAP" ]; then ffmpeg -y -loglevel error -i "$f" -i "$CAP" -filter_complex "[0:v]crop=$CROP[c];[c][1:v]overlay=0:$((CH - 150))" -c:v libx264 -crf 18 -pix_fmt yuv420p -an "$CUT/$OUT-$i.mp4"
+    else ffmpeg -y -loglevel error -i "$f" -vf "crop=$CROP" -c:v libx264 -crf 18 -pix_fmt yuv420p -an "$CUT/$OUT-$i.mp4"; fi
+    echo "$CUT/$OUT-$i.mp4"
+  done
   ;;
 *) sed -n 2,12p "$0"; exit 1 ;;
 esac
