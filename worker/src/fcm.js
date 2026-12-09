@@ -43,7 +43,8 @@ export function makeFcm({ serviceAccount, fetchFn = fetch, nowFn = Date.now }) {
         token: deviceToken,
         notification: { title, body },
         data: Object.fromEntries(Object.entries(data).map(([k, v]) => [k, String(v)])),
-        android: { priority: "HIGH", notification: { channel_id: "alerts" } },
+        // The tag is per token and alert kind: a new alert for the same token replaces the old one, different tokens stay separate.
+        android: { priority: "HIGH", notification: { channel_id: "alerts", ...(data.mint ? { tag: String(data.mint) + ":" + String(data.kind || "alert") } : {}) } },
       };
       const r = await fetchFn("https://fcm.googleapis.com/v1/projects/" + serviceAccount.project_id + "/messages:send", {
         method: "POST",

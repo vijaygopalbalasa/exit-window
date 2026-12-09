@@ -6,7 +6,7 @@ import { useShareIntentContext } from 'expo-share-intent'
 import { useMobileWallet } from '@wallet-ui/react-native-kit'
 import { Button } from 'heroui-native/button'
 import { Input } from 'heroui-native/input'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Text, View } from 'react-native'
 
 import { api, ApiError } from '@/features/api/client'
@@ -22,7 +22,7 @@ const EXAMPLE_SAFE = 'JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN'
 const EXAMPLE_RISKY = 'DtWUpaL3p6C8xX8e14C8fKa55WsFvT9mtrYhCapdsZ8b'
 
 export function CheckFeatureEntry() {
-  const params = useLocalSearchParams<{ mint?: string }>()
+  const params = useLocalSearchParams<{ mint?: string; alert?: string }>()
   const router = useRouter()
   const qc = useQueryClient()
   const session = useSession()
@@ -31,8 +31,13 @@ export function CheckFeatureEntry() {
   const [input, setInput] = useState('')
   const [mint, setMint] = useState<string | null>(null)
   const [note, setNote] = useState<string | null>(null)
+  // Why this card is open when it came from a push, e.g. "Liquidity is leaving. Pool liquidity is down 40% ...".
+  const [alertText, setAlertText] = useState<string | null>(null)
+  const scrollRef = useRef<{ scrollTo: (o: { y: number; animated: boolean }) => void }>(null)
+  const resultY = useRef(0)
+  const wantScroll = useRef(false)
 
-  function submit(text: string) {
+  function submit(text: string, alert: string | null = null) {
     const m = extractMint(text)
     if (!m) {
       setMint(null)
@@ -40,6 +45,8 @@ export function CheckFeatureEntry() {
       return
     }
     setNote(null)
+    setAlertText(alert)
+    wantScroll.current = true
     setInput(m)
     // Pressing Check again after an error must try again, not show the old error.
     if (qc.getQueryState(['verdict', m])?.status === 'error') void qc.resetQueries({ queryKey: ['verdict', m] })
@@ -55,7 +62,7 @@ export function CheckFeatureEntry() {
   }, [hasShareIntent])
 
   useEffect(() => {
-    if (params.mint) submit(String(params.mint))
+    if (params.mint) submit(String(params.mint), params.alert ? String(params.alert) : null)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [params.mint])
 
@@ -65,6 +72,15 @@ export function CheckFeatureEntry() {
     enabled: !!mint,
     retry: 1,
   })
+
+  // When a verdict arrives, bring it to the top of the screen so it is the first thing seen, not the input form.
+  useEffect(() => {
+    if (verdict.data && !verdict.isFetching && wantScroll.current) {
+      wantScroll.current = false
+      const id = setTimeout(() => scrollRef.current?.scrollTo({ y: Math.max(0, resultY.current), animated: true }), 60)
+      return () => clearTimeout(id)
+    }
+  }, [verdict.data, verdict.isFetching])
 
   const [freshBusy, setFreshBusy] = useState(false)
   async function tryFresh() {
@@ -94,7 +110,7 @@ export function CheckFeatureEntry() {
   }
 
   return (
-    <ShellUiPage>
+    <ShellUiPage scrollRef={scrollRef}>
       <View className="gap-1 pt-2">
         <Text className="text-2xl font-bold text-neutral-900 dark:text-white">Check a token</Text>
         <Text className="text-base text-neutral-600 dark:text-neutral-300">Share any Solana token to Exit Window, or paste its address.</Text>
@@ -145,7 +161,12 @@ export function CheckFeatureEntry() {
       {verdict.isFetching ? <Text className="text-base text-neutral-500">Reading the chain data...</Text> : null}
       {verdict.error && !verdict.isFetching ? <Text className="text-base text-red-600">{verdict.error instanceof ApiError ? verdict.error.message : 'Could not load this token.'}</Text> : null}
       {verdict.data && !verdict.isFetching ? (
-        <>
+        <View className="gap-6" onLayout={(e) => { resultY.current = e.nativeEvent.layout.y }} testID="result">
+          {alertText ? (
+            <View className="rounded-2xl bg-amber-100 px-4 py-3" testID="alert-banner">
+              <Text className="text-base font-semibold text-amber-900">{alertText}</Text>
+            </View>
+          ) : null}
           <VerdictCard verdict={verdict.data} />
           {wallet.account && mint ? <SellCard account={wallet.account} mint={mint} wallet={wallet} /> : null}
           {session ? (
@@ -160,7 +181,7 @@ export function CheckFeatureEntry() {
               Turn on alerts in the Wallet tab to watch this token
             </Button>
           )}
-        </>
+        </View>
       ) : null}
       <CoingeckoAttribution />
     </ShellUiPage>

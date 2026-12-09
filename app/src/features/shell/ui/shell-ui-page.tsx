@@ -6,11 +6,13 @@ type ShellUiPageProps = PropsWithChildren<{
   centered?: boolean
   contentClassName?: string
   contentContainerClassName?: string
+  scrollRef?: unknown
 }>
 
-export function ShellUiPage({ centered, contentClassName, contentContainerClassName, children }: ShellUiPageProps) {
+export function ShellUiPage({ centered, contentClassName, contentContainerClassName, scrollRef, children }: ShellUiPageProps) {
   return (
     <ScrollView
+      ref={scrollRef as never}
       className="flex-1 bg-white dark:bg-black"
       contentContainerStyle={{ flexGrow: 1 }}
       contentContainerClassName={cn(

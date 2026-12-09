@@ -81,3 +81,14 @@ test("other FCM failures are not treated as unregistered", async () => {
   assert.equal(r.ok, false);
   assert.ok(!r.unregistered);
 });
+
+test("each alert gets its own notification tag (token and kind), so alerts for different tokens never replace each other", async () => {
+  const sent = async (data) => {
+    const { fcm, fetchFn } = await setup(() => res(200, {}));
+    await fcm.send("d", { title: "T", body: "B", data });
+    return JSON.parse(fetchFn.calls.find((c) => c.url.includes("fcm.googleapis.com")).init.body).message.android.notification;
+  };
+  assert.equal((await sent({ mint: "MintA", kind: "liquidity_drop" })).tag, "MintA:liquidity_drop");
+  assert.notEqual((await sent({ mint: "MintB", kind: "liquidity_drop" })).tag, (await sent({ mint: "MintA", kind: "liquidity_drop" })).tag);
+  assert.equal((await sent({ kind: "x" })).tag, undefined);
+});

@@ -1,4 +1,5 @@
 import '../global.css'
+import { routeForNotification } from '@/features/alerts/route'
 
 import Ionicons from '@expo/vector-icons/Ionicons'
 import * as Notifications from 'expo-notifications'
@@ -28,13 +29,13 @@ function useAlertTaps() {
   const router = useRouter()
   useEffect(() => {
     void ensureChannel()
-    const open = (data: Record<string, unknown> | undefined) => {
-      const mint = data && typeof data.mint === 'string' ? data.mint : null
-      if (mint) router.navigate({ pathname: '/', params: { mint } })
+    const open = (r: Notifications.NotificationResponse) => {
+      const c = r.notification.request.content
+      router.navigate(routeForNotification(c.data, { title: c.title, body: c.body }) as never)
     }
     const last = Notifications.getLastNotificationResponse()
-    if (last) open(last.notification.request.content.data)
-    const sub = Notifications.addNotificationResponseReceivedListener((r) => open(r.notification.request.content.data))
+    if (last) open(last)
+    const sub = Notifications.addNotificationResponseReceivedListener(open)
     return () => sub.remove()
   }, [router])
 }

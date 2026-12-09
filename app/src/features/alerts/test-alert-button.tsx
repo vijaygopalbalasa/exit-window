@@ -32,7 +32,7 @@ export function TestAlertButton() {
       <Button variant="outline" isDisabled={m.isPending} onPress={() => m.mutate()} testID="test-alert-button">
         {m.isPending ? 'Sending...' : 'Send test alert'}
       </Button>
-      {m.data === 'push' ? <Text className="text-sm text-green-700">Sent. It should arrive in a few seconds.</Text> : null}
+      {m.data === 'push' ? <Text className="text-sm text-green-700">Sent. It usually arrives within a minute.</Text> : null}
       {m.data === 'local' ? <Text className="text-sm text-green-700">Shown on this phone. Push delivery is not available on this device.</Text> : null}
       {m.error ? <Text className="text-sm text-red-600">{m.error instanceof ApiError ? m.error.message : 'Could not send the test alert.'}</Text> : null}
     </View>

@@ -94,3 +94,10 @@ test("an RPC failure anywhere is null, so the caller keeps its cached value", as
   };
   assert.equal(await hasSgt({ address: ADDR, fetchFn: f }), null);
 });
+
+test("fungible Token-2022 balances are not candidates, so they do not count toward the 500 cap", async () => {
+  const held = Array.from({ length: 900 }, (_, i) => "M" + i);
+  const fungible = new Set(held.slice(0, 899));
+  const r = rpc({ held, fungible, mints: { M899: mintData() } });
+  assert.equal(await hasSgt({ address: ADDR, fetchFn: r.fetchFn }), true);
+});

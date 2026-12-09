@@ -44,10 +44,11 @@ async function call(fetchFn, rpcUrl, method, params) {
 export async function hasSgt({ address, fetchFn = fetch, rpcUrl = DEFAULT_RPC }) {
   try {
     const accts = await call(fetchFn, rpcUrl, "getTokenAccountsByOwner", [address, { programId: TOKEN_2022 }, { encoding: "jsonParsed", commitment: "confirmed" }]);
-    // Nonzero Token-2022 accounts only. Hard cap of MAX_MINTS: a wallet holding more than that gets a fresh "no".
+    // Candidates are Token-2022 accounts holding exactly one unit of a zero-decimal token (the shape of an SGT).
+    // Hard cap of MAX_MINTS candidates: a wallet holding more than that gets a fresh "no".
     // The perk only adds watches, so a false on overflow is acceptable; it never keeps a stale "yes".
     // Only an RPC failure returns null, and then the caller keeps its cached value.
-    const all = [...new Set(accts.value.filter((a) => a.account.data.parsed.info.tokenAmount.amount !== "0").map((a) => a.account.data.parsed.info.mint))];
+    const all = [...new Set(accts.value.filter((a) => { const t = a.account.data.parsed.info.tokenAmount; return t.amount === "1" && t.decimals === 0; }).map((a) => a.account.data.parsed.info.mint))];
     if (all.length > MAX_MINTS) return false;
     const mints = all;
     for (let i = 0; i < mints.length; i += 100) {
