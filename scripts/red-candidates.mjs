@@ -1,6 +1,6 @@
 // Lists young pools whose verdict is High risk with a live-authority or withdrawable-liquidity line. Key from env.
 const KEY = process.env.COINGECKO_API_KEY;
-const W = "https://exit-window-api.your-account.workers.dev";
+const W = "https://exit-window-app.vercel.app";
 const j = async (u, h) => { try { const r = await fetch(u, { headers: h }); return r.ok ? r.json() : null; } catch { return null; } };
 const out = [];
 for (let page = 1; page <= 5; page++) {
