@@ -4,7 +4,27 @@ Share any Solana token to Exit Window and get a plain verdict in about five seco
 
 Native Android app for Solana Mobile Seeker (Expo / React Native). Built for the Long Tail hackathon, Seeker Mobile Apps track. Data by Coingecko API.
 
-![An established token: no red flags, with context](docs/screens/1-established.png) ![A thin token: high risk](docs/screens/2-risky.png) ![A real test alert on the phone](docs/screens/3-alert.png)
+## At a glance
+
+**Outcome:** share a Solana token to Exit Window and get a plain-words verdict in about five seconds; watch it, and a push alert opens the same card with a sell option.
+
+**Headline number:** the "can the liquidity vanish in one transaction" line would have flagged **24 of 27** real single-transaction pulls we recorded before they happened. Limits: two small logs of fresh pools from one night, 3 of the 27 were launch-curve pulls the line does not cover, and 5 of 9 warned pools in the second log were not pulled in a short window. It says "common on fresh pools", not "precise". Details below.
+
+**Alerts, honestly:** of 40 liquidity-drop alerts, 30 fired when the pool was already 95% or more gone (no warning possible). Of the 10 partial drains, 6 lost at least half again within 60 minutes (median 8 minutes), 4 did not. Only a small lift over the base rate on fresh pools; see "Does it warn in time?".
+
+### 5-minute judge path
+
+1. Install the APK from the latest release on a Seeker, Android phone or emulator. On an emulator also install the Solana Mobile Fake Wallet.
+2. Open the app. Tap the three example chips: established token (no red flags, with context), thin token (High risk), newest token on CoinGecko.
+3. Tap "Watch a live risky token", or share any token from X, Telegram or Jupiter through the share sheet.
+4. Wallet tab: connect, "Turn on alerts", approve sign-in. Watching tab: "Send test alert", tap the push, see the verdict with the alert banner.
+5. Optional: with a wallet holding the token, "Sell all on Jupiter" shows a quote and asks you to confirm.
+
+![Share sheet to verdict](docs/screens/share-sheet.gif)
+
+<img src="docs/screens/1-established.png" width="240"> <img src="docs/screens/2-risky.png" width="240"> <img src="docs/screens/3-withdraw-warning.png" width="240"> <img src="docs/screens/4-alert.png" width="240">
+
+Left to right: an established token, a thin token, a pool whose liquidity can be withdrawn in one transaction (already pulled when we captured it), and a test alert opened from a push.
 
 ## What it does
 
