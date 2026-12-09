@@ -9,6 +9,7 @@ import { Input } from 'heroui-native/input'
 import { useEffect, useRef, useState } from 'react'
 import { Text, View } from 'react-native'
 
+import { useAlertBanner } from '@/features/alerts/banner-store'
 import { api, ApiError } from '@/features/api/client'
 import { SellCard } from '@/features/sell/sell-card'
 import { useSession } from '@/features/api/session'
@@ -22,7 +23,7 @@ const EXAMPLE_SAFE = 'JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN'
 const EXAMPLE_RISKY = 'DtWUpaL3p6C8xX8e14C8fKa55WsFvT9mtrYhCapdsZ8b'
 
 export function CheckFeatureEntry() {
-  const params = useLocalSearchParams<{ mint?: string; alert?: string }>()
+  const params = useLocalSearchParams<{ mint?: string }>()
   const router = useRouter()
   const qc = useQueryClient()
   const session = useSession()
@@ -31,13 +32,11 @@ export function CheckFeatureEntry() {
   const [input, setInput] = useState('')
   const [mint, setMint] = useState<string | null>(null)
   const [note, setNote] = useState<string | null>(null)
-  // Why this card is open when it came from a push, e.g. "Liquidity is leaving. Pool liquidity is down 40% ...".
-  const [alertText, setAlertText] = useState<string | null>(null)
   const scrollRef = useRef<{ scrollTo: (o: { y: number; animated: boolean }) => void }>(null)
   const resultY = useRef(0)
   const wantScroll = useRef(false)
 
-  function submit(text: string, alert: string | null = null) {
+  function submit(text: string) {
     const m = extractMint(text)
     if (!m) {
       setMint(null)
@@ -45,7 +44,6 @@ export function CheckFeatureEntry() {
       return
     }
     setNote(null)
-    setAlertText(alert)
     wantScroll.current = true
     setInput(m)
     // Pressing Check again after an error must try again, not show the old error.
@@ -62,9 +60,12 @@ export function CheckFeatureEntry() {
   }, [hasShareIntent])
 
   useEffect(() => {
-    if (params.mint) submit(String(params.mint), params.alert ? String(params.alert) : null)
+    if (params.mint) submit(String(params.mint))
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [params.mint])
+
+  // The reason shown above the card comes from the push that opened it, never from a link.
+  const alertText = useAlertBanner(mint)
 
   const verdict = useQuery({
     queryKey: ['verdict', mint],

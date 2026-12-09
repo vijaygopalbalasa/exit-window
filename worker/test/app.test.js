@@ -459,19 +459,21 @@ test("a failed SGT lookup is remembered for 10 minutes, then retried; it never g
   assert.equal(checks, 2);
 });
 
-test("a known holder keeps the perk through a failed re-check, which is retried in 10 minutes", async () => {
+test("a cached yes expires after 24 hours; a failed re-check drops it, so unknown never keeps the perk longer than a day", async () => {
   let t = NOW;
   let answer = true;
   const ctx = mk({ now: () => t, sgtCheck: async () => answer });
   const { body } = await register(ctx);
   const h = { authorization: "Bearer " + body.session };
-  await ctx.app(req("/v1/me", { headers: h }));
-  answer = null;
-  t += 25 * 3_600_000;
   assert.equal((await json(await ctx.app(req("/v1/me", { headers: h })))).sgt, true);
-  answer = false;
-  t += 11 * 60_000;
+  t += 23 * 3_600_000;
+  answer = null;
+  assert.equal((await json(await ctx.app(req("/v1/me", { headers: h })))).sgt, true); // still inside the day, no new lookup
+  t += 2 * 3_600_000; // 25 h since the last good read
   assert.equal((await json(await ctx.app(req("/v1/me", { headers: h })))).sgt, false);
+  t += 11 * 60_000;
+  answer = true;
+  assert.equal((await json(await ctx.app(req("/v1/me", { headers: h })))).sgt, true); // the 10 minute retry reads the chain again
 });
 
 test("/v1/me is rate limited like the other routes and needs a session", async () => {

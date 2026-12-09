@@ -1,5 +1,6 @@
 import '../global.css'
-import { routeForNotification } from '@/features/alerts/route'
+import { clearAlertBanner, setAlertBanner } from '@/features/alerts/banner-store'
+import { bannerForNotification, routeForNotification } from '@/features/alerts/route'
 
 import Ionicons from '@expo/vector-icons/Ionicons'
 import * as Notifications from 'expo-notifications'
@@ -31,7 +32,10 @@ function useAlertTaps() {
     void ensureChannel()
     const open = (r: Notifications.NotificationResponse) => {
       const c = r.notification.request.content
-      router.navigate(routeForNotification(c.data, { title: c.title, body: c.body }) as never)
+      const banner = bannerForNotification(c.data, { title: c.title, body: c.body })
+      if (banner) setAlertBanner(banner)
+      else clearAlertBanner()
+      router.navigate(routeForNotification(c.data) as never)
     }
     const last = Notifications.getLastNotificationResponse()
     if (last) open(last)

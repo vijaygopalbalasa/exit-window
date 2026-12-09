@@ -76,10 +76,9 @@ export function createApp({ store, cg, push, siwsDomain, secret, now = Date.now,
     if (c && now() - c.checkedAt < ttl) return c.sgt === true;
     const v = await sgtCheck(address);
     if (v === null || v === undefined) {
-      // A failed lookup is remembered briefly. A known holder keeps the perk meanwhile, and is re-checked soon.
-      const keep = !!(c && c.sgt === true);
-      await store.setSgt(address, keep ? true : null, keep ? now() - SGT_TTL_MS + SGT_RETRY_MS : now());
-      return keep;
+      // Unknown: remembered for 10 minutes. A cached yes only lives 24 hours, so a failed re-check at that point drops it.
+      await store.setSgt(address, null, now());
+      return false;
     }
     await store.setSgt(address, v, now());
     return v;

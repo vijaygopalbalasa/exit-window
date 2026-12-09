@@ -5,7 +5,7 @@ import { b58decode, b58encode } from "./siws.js";
 
 export const SGT_GROUP = "GT22s89nU4iWFkNXj1Bw6uYhJJWDRPpShHt4Bk8f99Te";
 export const TOKEN_2022 = "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb";
-const MAX_MINTS = 500;
+const MAX_MINTS = 2000;
 const DEFAULT_RPC = "https://api.mainnet-beta.solana.com";
 
 export function decodeSgtMint(data) {
@@ -44,13 +44,12 @@ async function call(fetchFn, rpcUrl, method, params) {
 export async function hasSgt({ address, fetchFn = fetch, rpcUrl = DEFAULT_RPC }) {
   try {
     const accts = await call(fetchFn, rpcUrl, "getTokenAccountsByOwner", [address, { programId: TOKEN_2022 }, { encoding: "jsonParsed", commitment: "confirmed" }]);
-    // Candidates are Token-2022 accounts holding exactly one unit of a zero-decimal token (the shape of an SGT).
-    // Hard cap of MAX_MINTS candidates: a wallet holding more than that gets a fresh "no".
-    // The perk only adds watches, so a false on overflow is acceptable; it never keeps a stale "yes".
-    // Only an RPC failure returns null, and then the caller keeps its cached value.
+    // Candidates are Token-2022 accounts holding exactly one unit of a zero-decimal token (the shape of an SGT),
+    // filtered BEFORE any cap so fungible dust never counts. All candidates are read in batches of 100, up to MAX_MINTS.
+    // Beyond MAX_MINTS without a hit the answer is null (unknown). The caller expires a cached yes after 24 hours
+    // regardless, so null can never keep a perk longer than a day.
     const all = [...new Set(accts.value.filter((a) => { const t = a.account.data.parsed.info.tokenAmount; return t.amount === "1" && t.decimals === 0; }).map((a) => a.account.data.parsed.info.mint))];
-    if (all.length > MAX_MINTS) return false;
-    const mints = all;
+    const mints = all.slice(0, MAX_MINTS);
     for (let i = 0; i < mints.length; i += 100) {
       const batch = mints.slice(i, i + 100);
       const res = await call(fetchFn, rpcUrl, "getMultipleAccounts", [batch, { encoding: "base64", commitment: "confirmed" }]);
@@ -58,7 +57,7 @@ export async function hasSgt({ address, fetchFn = fetch, rpcUrl = DEFAULT_RPC })
         if (acc && acc.owner === TOKEN_2022 && decodeSgtMint(unb64(acc.data[0]))) return true;
       }
     }
-    return false;
+    return all.length > MAX_MINTS ? null : false;
   } catch {
     return null;
   }
