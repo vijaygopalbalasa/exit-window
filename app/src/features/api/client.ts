@@ -70,5 +70,6 @@ export const api = {
   watch: (mint: string) => call<{ ok: true; mint: string; pool: string }>('/v1/watch', { method: 'POST', body: JSON.stringify({ mint }) }, true),
   unwatch: (mint: string) => call<{ ok: true }>('/v1/watch/' + encodeURIComponent(mint), { method: 'DELETE' }, true),
   deviceToken: (fcmToken: string) => call<{ ok: true }>('/v1/device-token', { method: 'POST', body: JSON.stringify({ fcmToken }) }, true),
+  widget: () => call<unknown>('/v1/widget', {}, true),
   testAlert: () => call<{ sent: true }>('/v1/test-alert', { method: 'POST' }, true),
 }

@@ -507,3 +507,34 @@ test("the verdict reads the PumpSwap pool creator on chain once per cache window
   const v2 = await json(await ctx2.app(req("/v1/verdict/" + MINT)));
   assert.match(v2.lines.find((l) => l.id === "unknown").text, /who can withdraw/);
 });
+
+test("/v1/widget needs a session, returns at most 3 shaped items, and adds no upstream call beyond the verdict lookups", async () => {
+  const ctx = mk();
+  assert.equal((await ctx.app(req("/v1/widget"))).status, 401);
+  const { body } = await register(ctx);
+  const h = { authorization: "Bearer " + body.session };
+  assert.deepEqual(await json(await ctx.app(req("/v1/widget", { headers: h }))), { items: [], at: new Date(NOW).toISOString() });
+  for (let i = 0; i < 5; i++) await ctx.store.addWatch(body.address, MINT, "P" + i, "Tok" + i); // same mint replaces, so one watch
+  await ctx.store.addWatch(body.address, "M2", "P2", "Two");
+  await ctx.store.addWatch(body.address, "M3", "P3", "Three");
+  await ctx.store.addWatch(body.address, "M4", "P4", "Four");
+  await ctx.store.addWatch(body.address, "M5", "P5", "Five");
+  ctx.cgCalls.length = 0;
+  const r = await json(await ctx.app(req("/v1/widget", { headers: h })));
+  assert.ok(r.items.length <= 3);
+  assert.ok(r.items.every((i) => ["ok", "note", "warn", "bad", "unknown"].includes(i.level)));
+  assert.ok(r.items.every((i) => !JSON.stringify(i).includes("authorization")));
+  // a second call inside the verdict cache window costs no upstream calls at all
+  const before = ctx.cgCalls.length;
+  await ctx.app(req("/v1/widget", { headers: h }));
+  assert.equal(ctx.cgCalls.length, before);
+});
+
+test("/v1/widget is rate limited like the other routes", async () => {
+  const ctx = mk();
+  const { body } = await register(ctx);
+  const h = { authorization: "Bearer " + body.session, "cf-connecting-ip": "6.6.6.6" };
+  let last = 200;
+  for (let i = 0; i < 40; i++) last = (await ctx.app(req("/v1/widget", { headers: h }))).status;
+  assert.equal(last, 429);
+});

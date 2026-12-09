@@ -4,6 +4,7 @@ import { signSession, verifySession } from "./session.js";
 import { parseInfo } from "./normalize.js";
 import { validFcmToken, validAddress, validSignedMessage, validSignature } from "./validate.js";
 import { buildVerdict, mainPool, parseTokenPools } from "./verdict.js";
+import { shapeWidget } from "./widget.js";
 
 const NONCE_TTL_MS = 5 * 60_000;
 const SESSION_TTL_MS = 30 * 24 * 3_600_000;
@@ -237,13 +238,28 @@ export function createApp({ store, cg, push, siwsDomain, secret, now = Date.now,
       }
 
       const sess = await session(request);
-      const needs = path === "/v1/watches" || path === "/v1/watch" || path.startsWith("/v1/watch/") || path === "/v1/test-alert" || path === "/v1/device-token" || path === "/v1/me";
+      const needs = path === "/v1/watches" || path === "/v1/watch" || path.startsWith("/v1/watch/") || path === "/v1/test-alert" || path === "/v1/device-token" || path === "/v1/me" || path === "/v1/widget";
       if (needs && !sess) return j(401, { error: "unauthorized" });
 
       if (path === "/v1/me" && method === "GET") {
         if (limited(clientIp(request))) return j(429, { error: "rate_limited" });
         const sgt = await isSgt(sess.address);
         return j(200, { sgt, maxWatches: sgt ? MAX_WATCHES_SGT : MAX_WATCHES, fastChecks: sgt });
+      }
+
+      // Home-screen widget: the 3 most recent watches with their cached verdict and the watcher's own liquidity history.
+      // Verdicts come from the same cache and budget as the card; the liquidity change costs no upstream call.
+      if (path === "/v1/widget" && method === "GET") {
+        if (limited(clientIp(request))) return j(429, { error: "rate_limited" });
+        const watches = (await store.listWatches(sess.address)).slice(0, 3);
+        const verdicts = new Map();
+        const states = new Map();
+        for (const w of watches) {
+          const r = await fetchVerdict(w.mint, clientIp(request));
+          if (r && r.verdict) verdicts.set(w.mint, r.verdict);
+          states.set(w.pool, await store.getState(w.pool));
+        }
+        return j(200, { items: shapeWidget({ watches, verdicts, states }), at: new Date(now()).toISOString() });
       }
 
       if (path === "/v1/watches" && method === "GET") return j(200, { watches: await store.listWatches(sess.address) });

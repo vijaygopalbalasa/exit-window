@@ -6,9 +6,9 @@ Share any Solana token to Exit Window and get a plain-words verdict in about fiv
 
 ![Share sheet to verdict](docs/screens/share-sheet.gif)
 
-<img src="docs/screens/1-established.png" width="240"> <img src="docs/screens/2-risky.png" width="240"> <img src="docs/screens/3-withdraw-warning.png" width="240"> <img src="docs/screens/4-alert.png" width="240"> <img src="docs/screens/5-wallet.png" width="240">
+<img src="docs/screens/1-established.png" width="240"> <img src="docs/screens/2-risky.png" width="240"> <img src="docs/screens/3-withdraw-warning.png" width="240"> <img src="docs/screens/4-alert.png" width="240"> <img src="docs/screens/5-wallet.png" width="240"> <img src="docs/screens/6-widget.png" width="240">
 
-Left to right: an established token, a thin token, a pool whose liquidity can be withdrawn in one transaction (already pulled when we captured it), a test alert opened from a push (a live pool, 3 minutes old, with the withdraw warning), and the Wallet tab with alerts on.
+Left to right: an established token, a thin token, a pool whose liquidity can be withdrawn in one transaction (already pulled when we captured it), a test alert opened from a push (a live pool, 3 minutes old, with the withdraw warning), the Wallet tab with alerts on, and the home-screen widget.
 
 ## Does it work? Measured on real fresh pools
 
@@ -63,9 +63,11 @@ Findings that shaped the design: balances and buy/sell volume only come back fro
 - **Mobile Wallet Adapter** (`@wallet-ui/react-native-kit`) for wallet connect, message signing and the Jupiter sell (the wallet approves; the app never holds keys).
 - **Sign In With Solana** registers a phone for alerts: single-use expiring nonce, Ed25519 verification on the Worker, no funds needed.
 - **Seeker Genesis Token** holders see a "Seeker verified" chip and get 50 watches and 30-second checks, read onchain on the server.
-- Android share sheet intake and FCM push; native Android only, no web view.
+- Android share sheet intake, FCM push and a home-screen widget (up to 3 watched tokens, verdict colour and liquidity change, tap a row to open that token); native Android only, no web view.
 
 ## Limits, plainly
+
+The home-screen widget redraws when the app opens, when the watch list changes, and when an alert arrives or is tapped while the app is running. It does not poll on a timer, so a push that arrives while the app is closed does not redraw it until you next open the app; the footer shows when it was last updated. Its data comes from the same cached verdicts and watcher history as the app, with no extra CoinGecko call.
 
 Live against real mainnet data, but small: no third-party users yet. The Jupiter sell is mainnet only; quote and transaction checks are unit tested, and the full sale has not been run with real funds by us. When several alerts stack into one Android notification group, tapping the group summary only opens the app; tapping an individual alert opens that token's verdict. A wallet holding more than 2000 NFT-shaped Token-2022 tokens gets no Seeker perk decision and is treated as a non-holder after 24 hours.
 
