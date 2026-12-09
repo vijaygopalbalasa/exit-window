@@ -12,13 +12,14 @@ Left to right: an established token, a thin token, a pool whose liquidity can be
 
 ## Does it work? Measured on real fresh pools
 
-We watched about 70 brand-new Solana pools (pump.fun, PumpSwap, Meteora) log-only, twice, on Dec 8 to 9. Logs are in `data/`, and `npm run score` re-derives every number below (it needs network for a public Solana RPC, no key).
+The clean test is log 2, which the warning rule was not written against: 70 brand-new Solana pools (pump.fun, PumpSwap, Meteora) watched log-only for about 3.8 hours on Dec 8 to 9. 30 were pulled (95% or more of liquidity gone). 26 of those 30 carried the warning before the pull. Of the 28 pools that carried it, 26 were pulled. Log 1 (20 of 20 pulls flagged) is a smaller, earlier run that the rule was written after seeing, so it is in-sample. Logs are in `data/`, and `npm run score` re-derives every number below (it needs network for a public Solana RPC, no key).
 
 | | Log 1 (data/fresh-watch-1.jsonl) | Log 2 (data/fresh-watch-2.jsonl) | Both |
 | --- | --- | --- | --- |
 | Window | Dec 8 20:33 to 23:28 UTC (about 3 h) | Dec 8 23:28 to Dec 9 03:16 UTC (about 3.8 h) | |
+| Pools in the log | 39 (only pools that alerted) | 70 | |
 | Pools that were pulled (95% or more of liquidity gone) | 20 | 30 | 50 |
-| ...of those, carried the "can withdraw in one transaction" warning on the card **before** the pull | 20 | 26 | **46 of 50 (92%)** |
+| ...of those, carried the "can withdraw in one transaction" warning on the card **before** the pull | 20 (in-sample) | **26 of 30 (87%), out of sample** | 46 of 50 |
 | Liquidity-drop alerts raised | 31 | 40 | |
 | ...already 95% or more gone when the alert fired (too late to act) | 20 | 30 | 50 of 71 |
 | Partial drains (some liquidity left to sell into) | 11 | 10 | 21 |
