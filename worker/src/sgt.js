@@ -44,7 +44,10 @@ async function call(fetchFn, rpcUrl, method, params) {
 export async function hasSgt({ address, fetchFn = fetch, rpcUrl = DEFAULT_RPC }) {
   try {
     const accts = await call(fetchFn, rpcUrl, "getTokenAccountsByOwner", [address, { programId: TOKEN_2022 }, { encoding: "jsonParsed", commitment: "confirmed" }]);
-    const mints = [...new Set(accts.value.filter((a) => a.account.data.parsed.info.tokenAmount.amount !== "0").map((a) => a.account.data.parsed.info.mint))].slice(0, MAX_MINTS);
+    // An SGT is a single-unit, zero-decimal token, so everything else is skipped before the cap applies.
+    const all = [...new Set(accts.value.filter((a) => { const t = a.account.data.parsed.info.tokenAmount; return t.amount === "1" && t.decimals === 0; }).map((a) => a.account.data.parsed.info.mint))];
+    const mints = all.slice(0, MAX_MINTS);
+    const truncated = all.length > MAX_MINTS;
     for (let i = 0; i < mints.length; i += 100) {
       const batch = mints.slice(i, i + 100);
       const res = await call(fetchFn, rpcUrl, "getMultipleAccounts", [batch, { encoding: "base64", commitment: "confirmed" }]);
@@ -52,7 +55,7 @@ export async function hasSgt({ address, fetchFn = fetch, rpcUrl = DEFAULT_RPC })
         if (acc && acc.owner === TOKEN_2022 && decodeSgtMint(unb64(acc.data[0]))) return true;
       }
     }
-    return false;
+    return truncated ? null : false; // never claim "no" for mints that were not read
   } catch {
     return null;
   }

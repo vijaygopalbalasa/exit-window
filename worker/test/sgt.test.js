@@ -29,11 +29,11 @@ test("look-alikes are not Seeker Genesis Tokens", () => {
   assert.equal(decodeSgtMint(new Uint8Array(40)), null);
 });
 
-function rpc({ held, mints }) {
+function rpc({ held, mints, fungible = new Set() }) {
   const calls = [];
   const fetchFn = async (url, init) => {
     const body = JSON.parse(init.body); calls.push(body.method);
-    if (body.method === "getTokenAccountsByOwner") return { ok: true, json: async () => ({ result: { value: held.map((m) => ({ pubkey: "acct" + m, account: { data: { parsed: { info: { mint: m, tokenAmount: { amount: "1" } } } } } })) } }) };
+    if (body.method === "getTokenAccountsByOwner") return { ok: true, json: async () => ({ result: { value: held.map((m) => ({ pubkey: "acct" + m, account: { data: { parsed: { info: { mint: m, tokenAmount: fungible.has(m) ? { amount: "5000000", decimals: 6 } : { amount: "1", decimals: 0 } } } } } })) } }) };
     if (body.method === "getMultipleAccounts") return { ok: true, json: async () => ({ result: { value: body.params[0].map((m) => (mints[m] ? { owner: TOKEN_2022, data: [b64(mints[m]), "base64"] } : null)) } }) };
     return { ok: false, json: async () => ({}) };
   };
@@ -59,9 +59,22 @@ test("an RPC failure reports unknown (null), never a false answer", async () => 
   assert.equal(await hasSgt({ address: ADDR, fetchFn: async () => ({ ok: false, json: async () => ({}) }) }), null);
 });
 
-test("a wallet with a huge number of Token-2022 accounts is checked up to a cap, not without limit", async () => {
+test("fungible tokens are skipped before the cap, so an SGT behind hundreds of them is still found", async () => {
   const held = Array.from({ length: 1000 }, (_, i) => "M" + i);
-  const r = rpc({ held, mints: {} });
+  const fungible = new Set(held.slice(0, 999));
+  const r = rpc({ held, fungible, mints: { M999: mintData() } });
+  assert.equal(await hasSgt({ address: ADDR, fetchFn: r.fetchFn }), true);
+});
+
+test("when more NFT-like tokens than the cap remain and no SGT is found, the answer is unknown, never no", async () => {
+  const held = Array.from({ length: 300 }, (_, i) => "M" + i);
+  const r = rpc({ held, mints: { M299: mintData() } }); // the SGT is last, past the cap
+  assert.equal(await hasSgt({ address: ADDR, fetchFn: r.fetchFn }), null);
+  const r2 = rpc({ held, mints: {} });
+  assert.equal(await hasSgt({ address: ADDR, fetchFn: r2.fetchFn }), null);
+});
+
+test("under the cap with no SGT is a plain no", async () => {
+  const r = rpc({ held: Array.from({ length: 150 }, (_, i) => "M" + i), mints: {} });
   assert.equal(await hasSgt({ address: ADDR, fetchFn: r.fetchFn }), false);
-  assert.ok(r.calls.filter((c) => c === "getMultipleAccounts").length <= 2);
 });
