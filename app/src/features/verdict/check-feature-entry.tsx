@@ -183,7 +183,7 @@ export function CheckFeatureEntry() {
           </View>
           <View className="flex-1">
             <Button size="sm" variant="outline" isDisabled={freshBusy} onPress={() => void tryFresh()} testID="example-fresh">
-              Withdrawable pool
+              Withdrawable
             </Button>
           </View>
         </View>

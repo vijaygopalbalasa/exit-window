@@ -36,7 +36,7 @@ The warning line itself: PumpSwap pools are read on chain and compared with pump
 ## Try it in 5 minutes
 
 1. Install the APK from the latest [release](../../releases) on a Seeker, an Android phone or an emulator (arm64 and x86_64 are both in it). On an emulator also install the Solana Mobile test wallet, [fakewallet-v1-release.apk](https://github.com/solana-mobile/mobile-wallet-adapter/releases/download/v2.2.1/fakewallet-v1-release.apk) (the other three Fake Wallet files on that page are not needed).
-2. Open the app and tap the three example chips: an established token, a thin token, and "Withdrawable pool", which asks our server for a live new pool whose liquidity its creator can withdraw in one transaction (it says so if none is live right now). On a verdict, Back or the Check tab returns to the input, and "Check another token" does the same.
+2. Open the app and tap the three example chips: an established token, a thin token, and "Withdrawable", which asks our server for a live new pool whose liquidity its creator can withdraw in one transaction (it says so if none is live right now). On a verdict, Back or the Check tab returns to the input, and "Check another token" does the same.
 3. Share a token from X, Telegram or Jupiter through the Android share sheet; Exit Window is in the chooser.
 4. Wallet tab: connect, "Turn on alerts", approve the sign-in message (nothing is sent, an empty wallet works).
 5. Watching tab: tap "Watch a live risky token" (it prefers a pool with the withdraw warning), then "Send test alert", tap the push, and read the verdict with its alert banner.
