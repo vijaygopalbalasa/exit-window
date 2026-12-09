@@ -45,3 +45,9 @@ test('there is no way to put text into the banner from a link: the store has no 
   assert.deepEqual(route, { pathname: '/', params: { mint: 'M1' } })
   assert.equal(bannerFor('M1'), null)
 })
+
+test('the in-app banner drops the "Tap to open its verdict" call to action, the push keeps it', () => {
+  const t = 'A real alert for Retail reads like this, with the numbers. Tap to open its verdict.'
+  assert.equal(alertBanner({ title: 'Test: liquidity is leaving', body: t }), 'Test: liquidity is leaving. A real alert for Retail reads like this, with the numbers.')
+  assert.equal(alertBanner({ body: 'Tap to open its verdict.' }), null)
+})

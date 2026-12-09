@@ -29,6 +29,7 @@ function friendly(status: number, code: string): string {
   if (code === 'rate_limited') return 'Too many checks in a minute. Try again shortly.'
   if (code === 'busy') return 'Exit Window is at its daily data limit. Try again tomorrow, or check a token you already looked at.'
   if (code === 'daily_limit') return 'You have used today\'s share of checks. Try again tomorrow.'
+  if (code === 'none_live') return 'No pool with that warning is live right now. Try again in a few minutes, or use the other examples.'
   if (code === 'upstream') return 'CoinGecko did not answer. Try again in a moment.'
   if (code === 'watch_limit') return 'You are watching the maximum number of tokens.'
   if (code === 'siws_failed') return 'Wallet sign-in was rejected. Try again.'
@@ -61,7 +62,7 @@ async function call<T>(path: string, init: RequestInit = {}, auth = false): Prom
 
 export const api = {
   me: () => call<{ sgt: boolean; maxWatches: number; fastChecks: boolean }>('/v1/me', {}, true),
-  fresh: () => call<{ mint: string; name: string | null }>('/v1/fresh'),
+  fresh: (kind?: 'withdraw') => call<{ mint: string; name: string | null; withdraw?: boolean }>('/v1/fresh' + (kind ? '/' + kind : '')),
   verdict: (mint: string) => call<Verdict>('/v1/verdict/' + encodeURIComponent(mint)),
   nonce: () => call<{ nonce: string; domain: string; expiresAt: string }>('/v1/nonce'),
   register: (b: { address: string; signedMessage: string; signature: string; fcmToken: string }) =>

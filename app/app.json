@@ -1,7 +1,15 @@
 {
   "expo": {
-    "version": "0.5.2",
+    "version": "0.5.3",
     "android": {
+      "intentFilters": [
+        {
+          "action": "VIEW",
+          "autoVerify": true,
+          "data": [{ "scheme": "https", "host": "exit-window-app.vercel.app", "pathPrefix": "/open" }],
+          "category": ["BROWSABLE", "DEFAULT"]
+        }
+      ],
       "adaptiveIcon": {
         "backgroundColor": "#0B7A5B",
         "backgroundImage": "./assets/images/android-icon-background.png",

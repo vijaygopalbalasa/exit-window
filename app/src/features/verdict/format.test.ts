@@ -25,3 +25,16 @@ test('change formatting and the sparkline own change', () => {
   assert.equal(seriesChange([1]), null)
   assert.equal(seriesChange([0, 1]), null)
 })
+
+test('the 1 h change: unknown or zero is never green, a real move keeps its colour', async () => {
+  const { changeTone, changeText } = await import('./format.ts')
+  assert.equal(changeTone(null), 'none')
+  assert.equal(changeText(null), null)
+  assert.equal(changeTone(0), 'flat')
+  assert.equal(changeTone(0.04), 'flat')
+  assert.equal(changeTone(-0.04), 'flat')
+  assert.equal(changeTone(1.3), 'up')
+  assert.equal(changeTone(-23.7), 'down')
+  assert.equal(changeText(0), '0.0%')
+  assert.equal(changeText(12.34), '+12.3%')
+})

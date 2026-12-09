@@ -17,7 +17,14 @@ export function WatchFeatureEntry() {
   const session = useSession()
   const watchLive = useMutation({
     mutationFn: async () => {
-      const f = await api.fresh()
+      // Prefer a live pool that carries the withdraw warning; fall back to the newest pool and say so.
+      let f: { mint: string; name: string | null; withdraw?: boolean }
+      try {
+        f = await api.fresh('withdraw')
+      } catch (e) {
+        if (!(e instanceof ApiError) || e.code !== 'none_live') throw e
+        f = await api.fresh()
+      }
       await api.watch(f.mint)
       return f
     },
@@ -53,7 +60,7 @@ export function WatchFeatureEntry() {
         <Button variant="outline" isDisabled={watchLive.isPending} onPress={() => watchLive.mutate()} testID="watch-live-risky">
           {watchLive.isPending ? 'Finding one...' : 'Watch a live risky token'}
         </Button>
-        {watchLive.data ? <Text className="text-sm text-green-700">Watching {watchLive.data.name ?? 'the newest token'}, a brand-new pool. Real alerts can land at any time.</Text> : null}
+        {watchLive.data ? <Text className="text-sm text-green-700">{watchLive.data.withdraw ? 'Watching ' + (watchLive.data.name ?? 'a new pool') + ', a brand-new pool whose liquidity its creator can withdraw. Real alerts can land at any time.' : 'No pool with the withdraw warning is live right now, so you are watching ' + (watchLive.data.name ?? 'the newest token') + ', a brand-new pool. Real alerts can land at any time.'}</Text> : null}
         {watchLive.error ? <Text className="text-sm text-red-600">{watchLive.error instanceof ApiError ? watchLive.error.message : 'Could not start watching.'}</Text> : null}
       </View>
       {watches.length === 0 && !list.isLoading ? (

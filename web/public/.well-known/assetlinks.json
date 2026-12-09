@@ -1,0 +1,14 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "app.exitwindow.seeker",
+      "sha256_cert_fingerprints": [
+        "EF:CD:3E:6C:12:6A:5C:DD:D8:F8:7C:2A:DD:CB:35:C2:85:19:A5:77:2A:3E:14:C5:46:AD:1A:AF:A4:05:A8:89"
+      ]
+    }
+  }
+]

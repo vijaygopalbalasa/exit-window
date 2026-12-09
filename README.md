@@ -1,8 +1,8 @@
 # Exit Window
 
-Demo video: _link coming (placeholder)_ · Repo: this one · Seeker Mobile Apps track, Long Tail hackathon
+Seeker Mobile Apps track, Long Tail hackathon.
 
-Share any Solana token to Exit Window and get a plain-words verdict in about five seconds, before you buy: can more be minted, can wallets be frozen, how much real money is in the pool, **and whether the person who added the liquidity can pull it out in one transaction**. Watch a token and your phone gets a push alert; tapping it opens the same card, with a sell option.
+Share any Solana token to Exit Window and get a plain-words verdict in about five seconds, before you buy: can more be minted, can wallets be frozen, how much real money is in the pool, **and whether the person who added the liquidity can pull it out in one transaction**. Watch a token and your phone gets a push alert; tapping it opens the same card, and a Sell button appears if your wallet holds the token.
 
 ![Share sheet to verdict](docs/screens/share-sheet.gif)
 
@@ -35,11 +35,13 @@ The warning line itself: PumpSwap pools are read on chain and compared with pump
 
 ## Try it in 5 minutes
 
-1. Install the APK from the latest [release](../../releases) on a Seeker, an Android phone or an emulator (arm64 and x86_64 are both in it). On an emulator also install the Solana Mobile **Fake Wallet** from the [mobile-wallet-adapter repo](https://github.com/solana-mobile/mobile-wallet-adapter).
-2. Open the app and tap the three example chips: an established token, a thin token, the newest token CoinGecko lists.
-3. Tap "Watch a live risky token", or share a token from X, Telegram or Jupiter through the Android share sheet.
-4. Wallet tab: connect, "Turn on alerts", approve the sign-in. Watching tab: "Send test alert", tap the push, read the verdict with its alert banner.
-5. Optional: with a wallet that holds the token, "Sell all on Jupiter" shows a quote and asks you to confirm.
+1. Install the APK from the latest [release](../../releases) on a Seeker, an Android phone or an emulator (arm64 and x86_64 are both in it). On an emulator also install the Solana Mobile test wallet, [fakewallet-v1-release.apk](https://github.com/solana-mobile/mobile-wallet-adapter/releases/download/v2.2.1/fakewallet-v1-release.apk) (the other three Fake Wallet files on that page are not needed).
+2. Open the app and tap the three example chips: an established token, a thin token, and "Withdrawable pool", which asks our server for a live new pool whose liquidity its creator can withdraw in one transaction (it says so if none is live right now). On a verdict, Back or the Check tab returns to the input, and "Check another token" does the same.
+3. Share a token from X, Telegram or Jupiter through the Android share sheet; Exit Window is in the chooser.
+4. Wallet tab: connect, "Turn on alerts", approve the sign-in message (nothing is sent, an empty wallet works).
+5. Watching tab: tap "Watch a live risky token" (it prefers a pool with the withdraw warning), then "Send test alert", tap the push, and read the verdict with its alert banner.
+6. The Fake Wallet's authorize screen says "Verification failed". That is the test wallet, which does not verify any app (our site does publish the app-link file, and Android reports the domain as verified); it is harmless and the sign-in works.
+7. A Sell button appears on a card only if your wallet holds that token; "Sell all on Jupiter" then shows a quote and asks you to confirm.
 
 The app talks to our own server only. No CoinGecko key is in the app or in this repo.
 

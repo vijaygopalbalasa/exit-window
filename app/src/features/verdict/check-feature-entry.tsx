@@ -1,13 +1,13 @@
 import Ionicons from '@expo/vector-icons/Ionicons'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import * as Clipboard from 'expo-clipboard'
-import { useLocalSearchParams, useRouter } from 'expo-router'
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router'
 import { useShareIntentContext } from 'expo-share-intent'
 import { useMobileWallet } from '@wallet-ui/react-native-kit'
 import { Button } from 'heroui-native/button'
 import { Input } from 'heroui-native/input'
-import { useEffect, useRef, useState } from 'react'
-import { Text, View } from 'react-native'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { BackHandler, Pressable, Text, View } from 'react-native'
 
 import { useAlertBanner } from '@/features/alerts/banner-store'
 import { api, ApiError } from '@/features/api/client'
@@ -15,10 +15,11 @@ import { SellCard } from '@/features/sell/sell-card'
 import { useSession } from '@/features/api/session'
 import { ShellUiPage } from '@/features/shell/ui/shell-ui-page'
 import { CoingeckoAttribution } from '@/features/ui/attribution'
+import { onCheckTop } from '@/features/verdict/nav'
 import { extractMint } from '@/features/verdict/parse-token'
 import { VerdictCard } from '@/features/verdict/verdict-card'
 
-// Examples for a first run. Jupiter's token is established; the second is a thin, ten-day-old pool; the third is the newest token CoinGecko lists right now.
+// Examples for a first run. Jupiter's token is established; the second is a thin, ten-day-old pool; the third is a live new pool that carries the "can withdraw the liquidity" warning, found by the server.
 const EXAMPLE_SAFE = 'JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN'
 const EXAMPLE_RISKY = 'DtWUpaL3p6C8xX8e14C8fKa55WsFvT9mtrYhCapdsZ8b'
 
@@ -35,6 +36,35 @@ export function CheckFeatureEntry() {
   const scrollRef = useRef<{ scrollTo: (o: { y: number; animated: boolean }) => void }>(null)
   const resultY = useRef(0)
   const wantScroll = useRef(false)
+  const scrollY = useRef(0)
+
+  const toTop = useCallback(() => scrollRef.current?.scrollTo({ y: 0, animated: true }), [])
+  /** Back to the input and examples: forget the result and scroll up. */
+  const showInput = useCallback(() => {
+    setMint(null)
+    setNote(null)
+    toTop()
+  }, [toTop])
+
+  // The Check tab pressed while on Check brings the input and examples back into view.
+  useEffect(() => onCheckTop(toTop), [toTop])
+  // Android Back on a verdict returns to the input first (scroll up, then clear the result), and only exits from the bare screen.
+  useFocusEffect(
+    useCallback(() => {
+      const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+        if (scrollY.current > 40) {
+          toTop()
+          return true
+        }
+        if (mint) {
+          showInput()
+          return true
+        }
+        return false
+      })
+      return () => sub.remove()
+    }, [mint, showInput, toTop]),
+  )
 
   function submit(text: string) {
     const m = extractMint(text)
@@ -87,10 +117,10 @@ export function CheckFeatureEntry() {
   async function tryFresh() {
     setFreshBusy(true)
     try {
-      const f = await api.fresh()
+      const f = await api.fresh('withdraw')
       submit(f.mint)
     } catch (e) {
-      setNote(e instanceof ApiError ? e.message : 'Could not find a new token right now.')
+      setNote(e instanceof ApiError ? e.message : 'Could not find a pool right now.')
     } finally {
       setFreshBusy(false)
     }
@@ -111,7 +141,7 @@ export function CheckFeatureEntry() {
   }
 
   return (
-    <ShellUiPage scrollRef={scrollRef}>
+    <ShellUiPage scrollRef={scrollRef} onScrollY={(y) => { scrollY.current = y }}>
       <View className="gap-1 pt-2">
         <Text className="text-2xl font-bold text-neutral-900 dark:text-white">Check a token</Text>
         <Text className="text-base text-neutral-600 dark:text-neutral-300">Share any Solana token to Exit Window, or paste its address.</Text>
@@ -153,7 +183,7 @@ export function CheckFeatureEntry() {
           </View>
           <View className="flex-1">
             <Button size="sm" variant="outline" isDisabled={freshBusy} onPress={() => void tryFresh()} testID="example-fresh">
-              Brand new
+              Withdrawable pool
             </Button>
           </View>
         </View>
@@ -170,6 +200,9 @@ export function CheckFeatureEntry() {
           ) : null}
           <VerdictCard verdict={verdict.data} />
           <CoingeckoAttribution />
+          <Pressable accessibilityRole="button" onPress={showInput} testID="check-another">
+            <Text className="text-center text-base font-medium text-emerald-700 dark:text-emerald-400">Check another token</Text>
+          </Pressable>
           {wallet.account && mint ? <SellCard account={wallet.account} mint={mint} wallet={wallet} /> : null}
           {session ? (
             <Button variant={watching ? 'outline' : 'primary'} onPress={() => void toggleWatch()} testID="watch-button">

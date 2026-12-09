@@ -543,3 +543,76 @@ test("the default per-IP daily share is 300 uncached lookups", async () => {
   const { IP_DAILY_CAP } = await import("../src/app.js");
   assert.equal(IP_DAILY_CAP, 300);
 });
+
+// ---- v0.5.3: withdrawable-pool finder ----
+const M1 = "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263", M2 = "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN", M3 = "EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm", M4 = "8J69rbLTzWWgUJziFY8jeu5tDwEPBwUz4pKBMr5rpump";
+const SOLM = "So11111111111111111111111111111111111111112";
+function withdrawCg({ dexOf, counts }) {
+  const newPools = { data: [M1, M2, M3, M4].map((m, i) => ({ attributes: { name: "T" + i + " / SOL", pool_created_at: "2026-12-09T09:58:00Z", reserve_in_usd: "5000", address: "P" + i + "x".repeat(40) }, relationships: { base_token: { data: { id: "solana_" + m } }, dex: { data: { id: dexOf[m] } } } })) };
+  return { async get(p) {
+    counts.n++;
+    if (p.includes("/new_pools")) return { ok: true, status: 200, json: newPools };
+    const m = /tokens\/([^/]+)\/(info|pools)/.exec(p);
+    if (p.endsWith("/info")) return { ok: true, status: 200, json: fx("token_info.json") };
+    if (p.includes("/pools/multi/")) return { ok: true, status: 200, json: { data: [] } };
+    if (m && m[2] === "pools") return { ok: true, status: 200, json: { data: [{ attributes: { address: "Q" + m[1].slice(0, 30) + "x".repeat(12), name: "T / SOL", pool_created_at: "2026-12-09T09:58:00Z", reserve_in_usd: "5000", base_token_price_usd: "0.001", price_change_percentage: { h1: "3" }, transactions: { h1: { buys: 5, sells: 5 } } }, relationships: { dex: { data: { id: dexOf[m[1]] } } } }] } };
+    return { ok: false, status: 404, json: null };
+  } };
+}
+
+test("GET /v1/fresh/withdraw returns a live pool that carries the withdraw warning, skipping launch curves, and caches it", async () => {
+  const counts = { n: 0 };
+  const cg = withdrawCg({ dexOf: { [M1]: "pump-fun", [M2]: "raydium", [M3]: "meteora-damm-v2", [M4]: "meteora-damm-v2" }, counts });
+  const ctx = mk({ cg });
+  const r = await ctx.app(req("/v1/fresh/withdraw"));
+  assert.equal(r.status, 200);
+  const b = await json(r);
+  assert.equal(b.mint, M3);
+  assert.equal(b.withdraw, true);
+  const calls = counts.n;
+  assert.equal((await json(await ctx.app(req("/v1/fresh/withdraw")))).mint, M3);
+  assert.equal(counts.n, calls); // cached: no new upstream calls
+});
+
+test("GET /v1/fresh/withdraw is a clear 404 none_live when no new pool qualifies, and the miss is cached too", async () => {
+  const counts = { n: 0 };
+  const cg = withdrawCg({ dexOf: { [M1]: "pump-fun", [M2]: "raydium", [M3]: "pump-fun", [M4]: "raydium" }, counts });
+  let t = NOW;
+  const ctx = mk({ cg, now: () => t });
+  const r = await ctx.app(req("/v1/fresh/withdraw"));
+  assert.equal(r.status, 404);
+  assert.equal((await json(r)).error, "none_live");
+  const calls = counts.n;
+  await ctx.app(req("/v1/fresh/withdraw"));
+  assert.equal(counts.n, calls);
+  t += 6 * 60_000;
+  await ctx.app(req("/v1/fresh/withdraw"));
+  assert.ok(counts.n > calls);
+});
+
+test("the withdrawable-pool scan looks at no more than 4 candidates per refresh and does not use the caller's IP share", async () => {
+  const counts = { n: 0 };
+  const many = { data: Array.from({ length: 12 }, (_, i) => ({ attributes: { name: "T" + i + " / SOL", pool_created_at: "2026-12-09T09:58:00Z", reserve_in_usd: "5000", address: "P" + i }, relationships: { base_token: { data: { id: "solana_" + [M1, M2, M3, M4, "DtWUpaL3p6C8xX8e14C8fKa55WsFvT9mtrYhCapdsZ8b", "BQLmHofbtAQfdncEUEBCSXwgvJxEgj4R6ZwumvNuYDLB", "AiVu19NcjvEtUY92YH9wve9DREC7S7CZrFs2KASiyC8P", "JAyywb5xh5Zfnxs2ohmBoPhC1MAi1111111111111111", "BxfgrzAvBg9Yu2naWaXgfyoNbfAdPh9Hq3hmca4ykZbF", "Hn8xXfkZEhqeKxkeLK5BjisUWiXFANhKHzWYs7aRpump", "CNpxdcAGJ1raxch5sKQQKei5fL7ZD6YQHAtDE9ZdeVEz", "Bgc4w922N5MeYeK6wC6XTdboWXe981oU1z7jDZ1MX8WC"][i] } }, dex: { data: { id: "meteora-damm-v2" } } } })) };
+  const cg = { async get(p) { counts.n++; if (p.includes("/new_pools")) return { ok: true, status: 200, json: many }; return { ok: true, status: 200, json: p.endsWith("/info") ? fx("token_info.json") : { data: [] } }; } };
+  const ctx = mk({ cg, ipDailyCap: 1 });
+  assert.equal((await ctx.app(req("/v1/fresh/withdraw"))).status, 404);
+  assert.ok(counts.n <= 1 + 4 * 3, "upstream calls " + counts.n);
+  assert.equal((await ctx.app(req("/v1/verdict/" + MINT))).status, 200); // the caller's own share is untouched
+});
+
+test("v0.5.3: watching a token whose pool is named with a bare glyph stores a readable label, not the glyph", async () => {
+  const pools = { data: [{ attributes: { address: "A".repeat(44), name: "(R) / SOL", pool_created_at: "2026-12-09T09:00:00Z", reserve_in_usd: "9000", transactions: { h1: { buys: 1, sells: 1 } } } }] };
+  const cg = { async get(p) {
+    if (p.endsWith("/info")) return { ok: true, status: 200, json: fx("token_info.json") };
+    if (p.includes("/pools/multi/")) return { ok: true, status: 200, json: { data: [] } };
+    if (p.includes("/pools")) return { ok: true, status: 200, json: pools };
+    return { ok: false, status: 404, json: null };
+  } };
+  const ctx = mk({ cg });
+  const { body } = await register(ctx);
+  const h = { authorization: "Bearer " + body.session };
+  await ctx.app(req("/v1/watch", { method: "POST", headers: h, body: JSON.stringify({ mint: MINT }) }));
+  const w = (await json(await ctx.app(req("/v1/watches", { headers: h })))).watches[0];
+  assert.notEqual(w.label, "(R)");
+  assert.ok(w.label.length > 3);
+});

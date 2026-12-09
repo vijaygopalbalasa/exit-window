@@ -22,3 +22,15 @@ export function seriesChange(points: number[]): number | null {
   if (points.length < 2 || !(points[0] > 0)) return null
   return (points[points.length - 1] / points[0] - 1) * 100
 }
+
+/** How the 1 h change is coloured: unknown shows nothing, zero is flat grey, a real move is green or red. */
+export function changeTone(c: number | null | undefined): 'none' | 'flat' | 'up' | 'down' {
+  if (c === null || c === undefined || !Number.isFinite(c)) return 'none'
+  if (Math.abs(c) < 0.05) return 'flat'
+  return c > 0 ? 'up' : 'down'
+}
+
+export function changeText(c: number | null | undefined): string | null {
+  if (c === null || c === undefined || !Number.isFinite(c)) return null
+  return Math.abs(c) < 0.05 ? '0.0%' : formatChange(c)
+}

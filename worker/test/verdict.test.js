@@ -204,7 +204,7 @@ test("a dead pool (almost no real liquidity or price down 90%+) gets no green se
   const w = buildVerdict({ info: i, pools: [crashed], now: NOW });
   for (const id of ["sells", "score"]) assert.ok(!w.lines.some((l) => l.id === id && l.level === "ok"), id + " must not be green after a 90% crash");
   // a healthy pool still gets them
-  const h = buildVerdict({ info: i, pools: [pool({ change1h: -5 })], now: NOW });
+  const h = buildVerdict({ info: i, pools: [pool({ change1h: -5, tx: { h1: { buys: 400, sells: 300 } } })], now: NOW });
   assert.equal(line(h, "sells").level, "ok");
   assert.equal(line(h, "score").level, "ok");
 });
@@ -221,4 +221,22 @@ test("liquidity wording never says '$0 of real liquidity'; launch curves get cur
   const t2 = line(buildVerdict({ info: goodInfo(), pools: [amm], now: NOW }), "liquidity").text;
   assert.doesNotMatch(t2, /\$0\b/);
   assert.match(t2, /under \$1/i);
+});
+
+test("v0.5.3: a share of sells above 55% is amber, below 45% is green, in between is neutral", () => {
+  const at = (b, s) => line(buildVerdict({ info: goodInfo(), pools: [pool({ tx: { h1: { buys: b, sells: s } } })], now: NOW }), "sells");
+  assert.equal(at(40, 60).level, "warn"); // 60%
+  assert.equal(at(41, 59).level, "warn"); // 59%, the stranger-test case
+  assert.equal(at(70, 30).level, "ok"); // 30%
+  assert.equal(at(54, 46).level, "note"); // 46%
+  assert.equal(at(45, 55).level, "note"); // exactly 55% is still neutral
+  assert.equal(at(44, 56).level, "warn"); // 56%
+});
+
+test("v0.5.3: CoinGecko's exact 0 for a 1 h price change means no movement data and is not shown as +0.0%", () => {
+  const v = (h1) => parseTokenPools({ data: [{ attributes: { address: "P", reserve_in_usd: "10", price_change_percentage: { h1 }, base_token_price_usd: "1" }, relationships: { dex: { data: { id: "x" } } } }] })[0].change1h;
+  assert.equal(v("0"), null);
+  assert.equal(v("0.0"), null);
+  assert.equal(v("-3.2"), -3.2);
+  assert.equal(v(undefined), null);
 });

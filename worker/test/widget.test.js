@@ -44,3 +44,9 @@ test("names drop the pool suffix: the token symbol first, else the label before 
 test("no watches gives an empty list", () => {
   assert.deepEqual(shapeWidget({ watches: [], verdicts: new Map(), states: new Map() }), []);
 });
+
+test("v0.5.3: a single-glyph symbol shows as Name (SYM) on the widget, and a bare watch label is not a glyph", () => {
+  const w = [{ mint: "Hn8xXfkZEhqeKxkeLK5BjisUWiXFANhKHzWYs7aRpump", pool: "P", label: "Retail" }];
+  const v = new Map([[w[0].mint, { level: "bad", headline: "High risk", token: { symbol: "R", name: "Retail" } }]]);
+  assert.equal(shapeWidget({ watches: w, verdicts: v, states: new Map() })[0].name, "Retail (R)");
+});

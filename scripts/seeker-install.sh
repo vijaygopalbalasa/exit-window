@@ -4,7 +4,7 @@
 # Removes the old package id (app.longtail.seeker) and any previous build, so the first-run flow is clean.
 set -euo pipefail
 S="${1:?usage: seeker-install.sh <adb-serial> [apk]}"
-APK="${2:-dist/exit-window-v0.5.2.apk}"
+APK="${2:-dist/exit-window-v0.5.3.apk}"
 [ -f "$APK" ] || { echo "no APK at $APK"; exit 1; }
 adb -s "$S" get-state >/dev/null
 adb -s "$S" shell input keyevent KEYCODE_WAKEUP

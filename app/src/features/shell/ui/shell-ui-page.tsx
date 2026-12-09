@@ -7,12 +7,15 @@ type ShellUiPageProps = PropsWithChildren<{
   contentClassName?: string
   contentContainerClassName?: string
   scrollRef?: unknown
+  onScrollY?: (y: number) => void
 }>
 
-export function ShellUiPage({ centered, contentClassName, contentContainerClassName, scrollRef, children }: ShellUiPageProps) {
+export function ShellUiPage({ centered, contentClassName, contentContainerClassName, scrollRef, onScrollY, children }: ShellUiPageProps) {
   return (
     <ScrollView
       ref={scrollRef as never}
+      onScroll={onScrollY ? (e) => onScrollY(e.nativeEvent.contentOffset.y) : undefined}
+      scrollEventThrottle={64}
       className="flex-1 bg-white dark:bg-black"
       contentContainerStyle={{ flexGrow: 1 }}
       contentContainerClassName={cn(

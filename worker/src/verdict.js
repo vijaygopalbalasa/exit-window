@@ -31,7 +31,8 @@ export function parseTokenPools(json) {
         dex: (r.relationships && r.relationships.dex && r.relationships.dex.data && r.relationships.dex.data.id) || null,
         reserveUsd: n(a.reserve_in_usd),
         priceUsd: n(a.base_token_price_usd),
-        change1h: n(a.price_change_percentage && a.price_change_percentage.h1),
+        // CoinGecko reports an exact 0 when a pool has no price movement data for the hour; that is "unknown", not "+0.0%".
+        change1h: (() => { const c = n(a.price_change_percentage && a.price_change_percentage.h1); return c === 0 ? null : c; })(),
         quoteLiqUsd: null, // filled from pools/multi composition; null means not confirmed
         tx: { h1: h1 ? { buys: n(h1.buys), sells: n(h1.sells) } : null },
       };
@@ -138,7 +139,9 @@ export function buildVerdict({ info, pools, lp, now = Date.now() }) {
     // sells and score lines are left out on purpose
   } else if (any && hb + hs >= 30) {
     const share = hs / (hb + hs);
-    lines.push(share >= 0.65 ? L("sells", "warn", Math.round(share * 100) + "% of trades in the last hour were sells.") : L("sells", "ok", Math.round(share * 100) + "% of trades in the last hour were sells."));
+    // Above 55% sells is amber, below 45% is green, in between is neutral (a plain note, not a tick).
+    const pct = Math.round(share * 100);
+    lines.push(L("sells", share > 0.55 ? "warn" : share < 0.45 ? "ok" : "note", pct + "% of trades in the last hour were sells."));
   } else lines.push(L("sells", "unknown", "Too few trades in the last hour to read."));
 
   if (gtOk && !dead) {

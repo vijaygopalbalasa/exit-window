@@ -5,6 +5,7 @@ import { parseInfo } from "./normalize.js";
 import { validFcmToken, validAddress, validSignedMessage, validSignature } from "./validate.js";
 import { buildVerdict, mainPool, parseTokenPools } from "./verdict.js";
 import { shapeWidget } from "./widget.js";
+import { displayName } from "./label.js";
 
 const NONCE_TTL_MS = 5 * 60_000;
 const SESSION_TTL_MS = 30 * 24 * 3_600_000;
@@ -91,6 +92,39 @@ export function createApp({ store, cg, push, siwsDomain, secret, now = Date.now,
     return m ? verifySession(secret, m[1], now()) : null;
   }
 
+  // A live new pool that carries the "whoever added the liquidity can withdraw it" warning. Looked at only when asked for,
+  // at most 4 candidates per refresh, cached 10 minutes when found and 5 when not, so it stays well inside the verdict budget.
+  // It reads verdicts without charging the caller's per-IP share.
+  const WITHDRAW_DEXES = new Set(["pumpswap", "meteora-damm-v2"]);
+  let withdrawFound = null;
+  async function withdrawToken() {
+    if (withdrawFound && now() - withdrawFound.at < (withdrawFound.value ? 10 : 5) * 60_000) return withdrawFound.value;
+    const r = await cg.get("/onchain/networks/" + NET + "/new_pools");
+    if (!r.ok || !r.json || !Array.isArray(r.json.data)) return null;
+    let value = null;
+    let looked = 0;
+    for (const d of r.json.data) {
+      const a = d.attributes || {};
+      const dex = d.relationships && d.relationships.dex && d.relationships.dex.data && d.relationships.dex.data.id;
+      const id = d.relationships && d.relationships.base_token && d.relationships.base_token.data && d.relationships.base_token.data.id;
+      const mint = id ? String(id).replace(/^solana_/, "") : "";
+      if (!WITHDRAW_DEXES.has(dex) || !validMint(mint) || mint === "So11111111111111111111111111111111111111112" || !(Number(a.reserve_in_usd) > 0)) continue;
+      if (looked++ >= 4) break;
+      const res = await fetchVerdict(mint, null);
+      const v = res && res.verdict;
+      if (!v) continue;
+      const w = v.checks.find((l) => l.id === "withdraw");
+      const liq = v.checks.find((l) => l.id === "liquidity");
+      const pulled = (v.market && v.market.change1h !== null && v.market.change1h <= -50) || (liq && /^(Under \$1 |Almost no)/.test(liq.text));
+      if (w && w.level === "warn" && !pulled) {
+        value = { mint, name: displayName({ symbol: v.token && v.token.symbol, name: (v.token && v.token.name) || (a.name || "").split(" / ")[0], mint }), createdAt: a.pool_created_at || null, withdraw: true };
+        break;
+      }
+    }
+    withdrawFound = { at: now(), value };
+    return value;
+  }
+
   let fresh = null;
   async function freshToken() {
     if (fresh && now() - fresh.at < 5 * 60_000) return fresh.value;
@@ -102,7 +136,7 @@ export function createApp({ store, cg, push, siwsDomain, secret, now = Date.now,
       const mint = id ? String(id).replace(/^solana_/, "") : "";
       if (!validMint(mint) || mint === "So11111111111111111111111111111111111111112") continue;
       if (!(Number(a.reserve_in_usd) > 0)) continue;
-      fresh = { at: now(), value: { mint, name: (a.name || "").split(" / ")[0] || null, createdAt: a.pool_created_at || null } };
+      fresh = { at: now(), value: { mint, name: displayName({ symbol: (a.name || "").split(" / ")[0] || null, name: null, mint }), createdAt: a.pool_created_at || null } };
       return fresh.value;
     }
     return null;
@@ -164,7 +198,7 @@ export function createApp({ store, cg, push, siwsDomain, secret, now = Date.now,
   async function fetchVerdict(mint, ip) {
     const hit = verdictCache.get(mint);
     if (hit && now() - hit.at < (hit.value.notFound ? NEGATIVE_TTL_MS : VERDICT_TTL_MS)) return hit.value;
-    if (!(await ipAllowed(ip))) return { limited: true };
+    if (ip !== null && !(await ipAllowed(ip))) return { limited: true };
     const [info, pools] = await Promise.all([cg.get("/onchain/networks/" + NET + "/tokens/" + mint + "/info"), cg.get("/onchain/networks/" + NET + "/tokens/" + mint + "/pools")]);
     if (info.budget || pools.budget) return { busy: true };
     if (info.status === 404) {
@@ -218,8 +252,12 @@ export function createApp({ store, cg, push, siwsDomain, secret, now = Date.now,
         return j(200, { address: r.address, session: await signSession(secret, r.address, now() + SESSION_TTL_MS) });
       }
 
-      if (path === "/v1/fresh" && method === "GET") {
+      if ((path === "/v1/fresh" || path === "/v1/fresh/withdraw") && method === "GET") {
         if (limited(clientIp(request))) return j(429, { error: "rate_limited" });
+        if (path === "/v1/fresh/withdraw") {
+          const w = await withdrawToken();
+          return w ? j(200, w) : j(404, { error: "none_live" });
+        }
         const f = await freshToken();
         return f ? j(200, f) : j(502, { error: "upstream" });
       }
@@ -276,7 +314,11 @@ export function createApp({ store, cg, push, siwsDomain, secret, now = Date.now,
         if (!pools.length) return j(404, { error: "no_pool" });
         if ((await withDepth(pools)) === "busy") return j(503, { error: "busy" });
         const main = mainPool(pools);
-        await store.addWatch(sess.address, b.mint, main.address, main.name || null);
+        // The list label never stands on a bare glyph like "(R)": use the cached verdict's token when we have it.
+        const cached = verdictCache.get(b.mint);
+        const tok = cached && cached.value && cached.value.verdict && cached.value.verdict.token;
+        const label = displayName({ symbol: tok ? tok.symbol : (main.name || "").split(" / ")[0] || null, name: tok ? tok.name : null, mint: b.mint });
+        await store.addWatch(sess.address, b.mint, main.address, label);
         return j(200, { ok: true, mint: b.mint, pool: main.address });
       }
 

@@ -42,11 +42,11 @@ release:
     - purpose: screenshot
       uri: ../docs/screens/6-widget.png
     - purpose: install
-      uri: ../dist/exit-window-v0.5.2.apk
+      uri: ../dist/exit-window-v0.5.3.apk
   android_details:
     android_package: app.exitwindow.seeker
     min_sdk: 24
-    version: "0.5.2"
+    version: "0.5.3"
     version_code: 1
     locales: [en-US]
     permissions: [android.permission.INTERNET, android.permission.POST_NOTIFICATIONS]

@@ -5,7 +5,9 @@ export type AlertRoute = { pathname: '/'; params: { mint: string } } | { pathnam
 export function alertBanner(content: AlertContent | undefined): string | null {
   const title = (content?.title ?? '').trim()
   const body = (content?.body ?? '').trim()
-  const text = title && body ? title + '. ' + body : title || body
+  // The banner sits on the card the tap already opened, so the push's "Tap to open ..." call to action is dropped.
+  const cleanBody = body.replace(/\s*Tap to open (its|the) verdict\.?\s*$/i, '').trim()
+  const text = title && cleanBody ? title + '. ' + cleanBody : title || cleanBody
   if (!text) return null
   return text.length > 160 ? text.slice(0, 157) + '...' : text
 }

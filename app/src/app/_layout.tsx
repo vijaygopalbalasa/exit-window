@@ -15,6 +15,7 @@ import { useTokenRefresh } from '@/features/alerts/use-token-refresh'
 import { AppProviders } from '@/features/core/data-access/app-providers'
 import { useTheme } from '@/features/shell/data-access/use-theme'
 import { refreshWidget } from '@/features/widget/refresh'
+import { requestCheckTop } from '@/features/verdict/nav'
 import { watchKey } from '@/features/widget/widget-model'
 
 configureNotifications()
@@ -95,7 +96,11 @@ function AppTabs() {
         tabBarStyle: { backgroundColor, borderTopColor: isDark ? '#1F2937' : '#E5E7EB' },
       }}
     >
-      <Tabs.Screen name="(check)" options={{ tabBarIcon: icon('shield-checkmark', 'shield-checkmark-outline'), title: 'Check' }} />
+      <Tabs.Screen
+        name="(check)"
+        listeners={({ navigation }) => ({ tabPress: () => { if (navigation.isFocused()) requestCheckTop() } })}
+        options={{ tabBarIcon: icon('shield-checkmark', 'shield-checkmark-outline'), title: 'Check' }}
+      />
       <Tabs.Screen name="(watch)" options={{ tabBarIcon: icon('notifications', 'notifications-outline'), title: 'Watching' }} />
       <Tabs.Screen name="(wallet)" options={{ tabBarIcon: icon('wallet', 'wallet-outline'), title: 'Wallet' }} />
     </Tabs>

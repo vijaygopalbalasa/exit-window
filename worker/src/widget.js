@@ -1,6 +1,8 @@
 // Shapes the home-screen widget list from data the Worker already holds: the user's watches, their cached verdicts
 // and the watcher's own pool history. No upstream call is made here.
 
+import { displayName } from "./label.js";
+
 const RANK = { bad: 0, warn: 1, unknown: 2, note: 3, ok: 3 };
 const MIN_WINDOW_MS = 2 * 60_000;
 
@@ -22,7 +24,7 @@ export function shapeWidget({ watches, verdicts, states, limit = 3 }) {
     const lc = liquidityChange(states.get(w.pool) || null);
     const level = v && RANK[v.level] !== undefined ? v.level : "unknown";
     const label = w.label ? String(w.label).split(" / ")[0] : null;
-    const name = (v && v.token && v.token.symbol) || label || (v && v.token && v.token.name) || shortMint(w.mint);
+    const name = v && v.token && (v.token.symbol || v.token.name) ? displayName({ symbol: v.token.symbol, name: v.token.name, mint: w.mint }) : label || shortMint(w.mint);
     return { mint: w.mint, name, level, headline: v ? v.headline : "Not checked yet", liqChangePct: lc ? lc.pct : null, windowMin: lc ? lc.windowMin : null };
   });
   items.sort((a, b) => RANK[a.level] - RANK[b.level] || (a.liqChangePct ?? 0) - (b.liqChangePct ?? 0));
