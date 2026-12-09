@@ -5,7 +5,7 @@ import { b58decode, b58encode } from "./siws.js";
 
 export const SGT_GROUP = "GT22s89nU4iWFkNXj1Bw6uYhJJWDRPpShHt4Bk8f99Te";
 export const TOKEN_2022 = "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb";
-const MAX_MINTS = 200; // a wallet with more Token-2022 holdings than this is read only up to the cap
+const MAX_MINTS = 500;
 const DEFAULT_RPC = "https://api.mainnet-beta.solana.com";
 
 export function decodeSgtMint(data) {
@@ -44,10 +44,12 @@ async function call(fetchFn, rpcUrl, method, params) {
 export async function hasSgt({ address, fetchFn = fetch, rpcUrl = DEFAULT_RPC }) {
   try {
     const accts = await call(fetchFn, rpcUrl, "getTokenAccountsByOwner", [address, { programId: TOKEN_2022 }, { encoding: "jsonParsed", commitment: "confirmed" }]);
-    // An SGT is a single-unit, zero-decimal token, so everything else is skipped before the cap applies.
-    const all = [...new Set(accts.value.filter((a) => { const t = a.account.data.parsed.info.tokenAmount; return t.amount === "1" && t.decimals === 0; }).map((a) => a.account.data.parsed.info.mint))];
-    const mints = all.slice(0, MAX_MINTS);
-    const truncated = all.length > MAX_MINTS;
+    // Nonzero Token-2022 accounts only. Hard cap of MAX_MINTS: a wallet holding more than that gets a fresh "no".
+    // The perk only adds watches, so a false on overflow is acceptable; it never keeps a stale "yes".
+    // Only an RPC failure returns null, and then the caller keeps its cached value.
+    const all = [...new Set(accts.value.filter((a) => a.account.data.parsed.info.tokenAmount.amount !== "0").map((a) => a.account.data.parsed.info.mint))];
+    if (all.length > MAX_MINTS) return false;
+    const mints = all;
     for (let i = 0; i < mints.length; i += 100) {
       const batch = mints.slice(i, i + 100);
       const res = await call(fetchFn, rpcUrl, "getMultipleAccounts", [batch, { encoding: "base64", commitment: "confirmed" }]);
@@ -55,7 +57,7 @@ export async function hasSgt({ address, fetchFn = fetch, rpcUrl = DEFAULT_RPC })
         if (acc && acc.owner === TOKEN_2022 && decodeSgtMint(unb64(acc.data[0]))) return true;
       }
     }
-    return truncated ? null : false; // never claim "no" for mints that were not read
+    return false;
   } catch {
     return null;
   }

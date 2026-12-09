@@ -59,22 +59,38 @@ test("an RPC failure reports unknown (null), never a false answer", async () => 
   assert.equal(await hasSgt({ address: ADDR, fetchFn: async () => ({ ok: false, json: async () => ({}) }) }), null);
 });
 
-test("fungible tokens are skipped before the cap, so an SGT behind hundreds of them is still found", async () => {
-  const held = Array.from({ length: 1000 }, (_, i) => "M" + i);
-  const fungible = new Set(held.slice(0, 999));
-  const r = rpc({ held, fungible, mints: { M999: mintData() } });
-  assert.equal(await hasSgt({ address: ADDR, fetchFn: r.fetchFn }), true);
-});
-
-test("when more NFT-like tokens than the cap remain and no SGT is found, the answer is unknown, never no", async () => {
+test("an SGT last among 300 Token-2022 accounts is found (read in batches of 100)", async () => {
   const held = Array.from({ length: 300 }, (_, i) => "M" + i);
-  const r = rpc({ held, mints: { M299: mintData() } }); // the SGT is last, past the cap
-  assert.equal(await hasSgt({ address: ADDR, fetchFn: r.fetchFn }), null);
-  const r2 = rpc({ held, mints: {} });
-  assert.equal(await hasSgt({ address: ADDR, fetchFn: r2.fetchFn }), null);
+  const r = rpc({ held, mints: { M299: mintData() } });
+  assert.equal(await hasSgt({ address: ADDR, fetchFn: r.fetchFn }), true);
+  assert.equal(r.calls.filter((c) => c === "getMultipleAccounts").length, 3);
 });
 
-test("under the cap with no SGT is a plain no", async () => {
-  const r = rpc({ held: Array.from({ length: 150 }, (_, i) => "M" + i), mints: {} });
+test("over the 500-mint cap the answer is a fresh false, even if an SGT sits past the cap", async () => {
+  const held = Array.from({ length: 600 }, (_, i) => "M" + i);
+  const r = rpc({ held, mints: { M599: mintData() } });
   assert.equal(await hasSgt({ address: ADDR, fetchFn: r.fetchFn }), false);
+  assert.ok(r.calls.filter((c) => c === "getMultipleAccounts").length <= 5);
+});
+
+test("zero-balance accounts are not counted toward the cap", async () => {
+  const held = Array.from({ length: 700 }, (_, i) => "M" + i);
+  const f = async (url, init) => {
+    const b = JSON.parse(init.body);
+    if (b.method === "getTokenAccountsByOwner") return { ok: true, json: async () => ({ result: { value: held.map((m, k) => ({ pubkey: "a" + m, account: { data: { parsed: { info: { mint: m, tokenAmount: { amount: k === 699 ? "1" : "0", decimals: 0 } } } } } })) } }) };
+    return { ok: true, json: async () => ({ result: { value: b.params[0].map((m) => (m === "M699" ? { owner: TOKEN_2022, data: [b64(mintData()), "base64"] } : null)) } }) };
+  };
+  assert.equal(await hasSgt({ address: ADDR, fetchFn: f }), true);
+});
+
+test("an RPC failure anywhere is null, so the caller keeps its cached value", async () => {
+  const held = Array.from({ length: 150 }, (_, i) => "M" + i);
+  let n = 0;
+  const f = async (url, init) => {
+    const b = JSON.parse(init.body);
+    if (b.method === "getTokenAccountsByOwner") return rpc({ held, mints: {} }).fetchFn(url, init);
+    if (++n === 2) throw new Error("net");
+    return { ok: true, json: async () => ({ result: { value: b.params[0].map(() => null) } }) };
+  };
+  assert.equal(await hasSgt({ address: ADDR, fetchFn: f }), null);
 });
