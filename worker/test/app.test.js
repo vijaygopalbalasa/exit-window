@@ -679,3 +679,49 @@ test("scans are also capped globally per day, so many IPs cannot burn the budget
   }
   assert.equal(counts.newPools, 2);
 });
+
+test("a young pool already down 95% is skipped by the withdrawable-pool scan (not offered as a live example)", async () => {
+  const counts = { n: 0 };
+  const base = withdrawCg({ dexOf: { [M1]: "meteora-damm-v2", [M2]: "raydium", [M3]: "raydium", [M4]: "raydium" }, counts });
+  const cg = { async get(p) { const r = await base.get(p); if (/tokens\/[^/]+\/pools/.test(p) && r.json && r.json.data) r.json.data[0].attributes.price_change_percentage.h1 = "-95"; return r; } };
+  const ctx = mk({ cg });
+  assert.equal((await ctx.app(req("/v1/fresh/withdraw"))).status, 404);
+});
+
+test("a caller over its IP share is refused before any shared work, and the global counter is not bumped for it", async () => {
+  const counts = { n: 0 };
+  let t = NOW;
+  const ctx = mk({ cg: scanCg({ counts }), ipDailyCap: 1, now: () => t });
+  await ctx.app(req("/v1/fresh/withdraw", { headers: { "cf-connecting-ip": "4.4.4.1" } }));
+  const bumps = () => [...ctx.store.usage.entries()].find(([k]) => k.startsWith("scan:"))[1];
+  assert.equal(bumps(), 1);
+  t += 11 * 60_000;
+  assert.equal((await ctx.app(req("/v1/fresh/withdraw", { headers: { "cf-connecting-ip": "4.4.4.1" } }))).status, 429);
+  assert.equal(bumps(), 1);
+});
+
+test("one IP's refusal is never handed to other callers who share an in-flight scan", async () => {
+  const counts = { n: 0 };
+  const ctx = mk({ cg: scanCg({ counts, delay: 20 }), ipDailyCap: 1 });
+  await ctx.app(req("/v1/verdict/" + M3, { headers: { "cf-connecting-ip": "6.6.6.1" } })); // uses 6.6.6.1's only share
+  const [over, ok1, ok2] = await Promise.all(["6.6.6.1", "6.6.6.2", "6.6.6.3"].map((ip) => ctx.app(req("/v1/fresh/withdraw", { headers: { "cf-connecting-ip": ip } }))));
+  assert.equal(over.status, 429);
+  assert.equal(ok1.status, 200);
+  assert.equal(ok2.status, 200);
+  assert.equal(counts.newPools, 1);
+});
+
+test("when the global scan cap is hit the busy answer is cached 60 s and the counter is not bumped again", async () => {
+  const counts = { n: 0 };
+  let t = NOW;
+  const ctx = mk({ cg: scanCg({ counts }), withdrawScanCap: 0, now: () => t });
+  const scans = () => [...ctx.store.usage.entries()].find(([k]) => k.startsWith("scan:"))[1];
+  assert.equal((await ctx.app(req("/v1/fresh/withdraw", { headers: { "cf-connecting-ip": "3.3.3.1" } }))).status, 503);
+  assert.equal(scans(), 1);
+  for (let i = 2; i < 6; i++) assert.equal((await ctx.app(req("/v1/fresh/withdraw", { headers: { "cf-connecting-ip": "3.3.3." + i } }))).status, 503);
+  assert.equal(scans(), 1);
+  t += 61_000;
+  await ctx.app(req("/v1/fresh/withdraw", { headers: { "cf-connecting-ip": "3.3.3.9" } }));
+  assert.equal(scans(), 2);
+  assert.equal(counts.newPools || 0, 0);
+});

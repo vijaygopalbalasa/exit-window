@@ -247,3 +247,12 @@ test("v0.5.3: the 1 h change is not shown for a main pool younger than an hour",
   const old = buildVerdict({ info: goodInfo(), pools: [pool({ createdAt: new Date(NOW - 3 * 3600_000).toISOString(), change1h: 4.2 })], now: NOW });
   assert.equal(old.market.change1h, 4.2);
 });
+
+test("v0.5.3: hiding the 1 h change on a young pool is display-only; a 10-minute-old pool down 95% is still dead", () => {
+  const i = { ...goodInfo(), gtScore: 57 };
+  const young = pool({ createdAt: new Date(NOW - 10 * 60_000).toISOString(), reserveUsd: 20_000, change1h: -95, tx: { h1: { buys: 40, sells: 50 } } });
+  const v = buildVerdict({ info: i, pools: [young], now: NOW });
+  assert.equal(v.market.change1h, null); // not shown
+  assert.equal(v.market.change1hRaw, -95); // kept for checks
+  for (const id of ["sells", "score"]) assert.ok(!v.lines.some((l) => l.id === id), id + " is left out because the pool is treated as pulled");
+});

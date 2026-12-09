@@ -104,19 +104,27 @@ export function createApp({ store, cg, push, siwsDomain, secret, now = Date.now,
   // One scan at a time is shared by every concurrent caller; a scan is charged once to the global daily cap and once to the caller's IP;
   // a failed read is remembered for 60 s. Every upstream call goes through the verdict budget counter.
   async function withdrawToken(ip) {
+    // 1. A cached answer (found, none live, failed or busy) is free for everyone.
     if (withdrawFound) {
       const age = now() - withdrawFound.at;
-      if (age < (withdrawFound.failed ? 60_000 : withdrawFound.value ? 10 * 60_000 : 5 * 60_000)) return withdrawFound.failed ? { error: "upstream" } : { value: withdrawFound.value };
+      const ttl = withdrawFound.failed || withdrawFound.busy ? 60_000 : withdrawFound.value ? 10 * 60_000 : 5 * 60_000;
+      if (age < ttl) return withdrawFound.busy ? { error: "busy" } : withdrawFound.failed ? { error: "upstream" } : { value: withdrawFound.value };
     }
-    if (withdrawInflight) return withdrawInflight;
-    // The in-flight promise is set before the first await, so callers that arrive together all share it.
-    withdrawInflight = (async () => {
-      let overCap = false;
-      try { overCap = (await store.bumpUsage("scan:" + day())) > withdrawScanCap; } catch { /* the budget counter still limits the calls */ }
-      if (overCap) return { error: "busy" };
-      if (!(await ipAllowed(ip))) return { error: "limited" };
-      return scanWithdraw();
-    })().finally(() => { withdrawInflight = null; });
+    // 2. Anything uncached is charged to the caller's own IP first. That decision is per caller and never shared.
+    if (!(await ipAllowed(ip))) return { error: "limited" };
+    // 3. One shared scan. The global daily counter is bumped only when a real scan starts. The promise is set before the first
+    //    await, so callers that arrive together all share it, and it carries scan data only.
+    if (!withdrawInflight) {
+      withdrawInflight = (async () => {
+        let overCap = false;
+        try { overCap = (await store.bumpUsage("scan:" + day())) > withdrawScanCap; } catch { /* the budget counter still limits the calls */ }
+        if (overCap) {
+          withdrawFound = { at: now(), value: null, busy: true };
+          return { error: "busy" };
+        }
+        return scanWithdraw();
+      })().finally(() => { withdrawInflight = null; });
+    }
     return withdrawInflight;
   }
 
@@ -140,7 +148,7 @@ export function createApp({ store, cg, push, siwsDomain, secret, now = Date.now,
       if (!v) continue;
       const w = v.checks.find((l) => l.id === "withdraw");
       const liq = v.checks.find((l) => l.id === "liquidity");
-      const pulled = (v.market && v.market.change1h !== null && v.market.change1h <= -50) || (liq && /^(Under \$1 |Almost no)/.test(liq.text));
+      const pulled = (v.market && v.market.change1hRaw !== null && v.market.change1hRaw <= -50) || (liq && /^(Under \$1 |Almost no)/.test(liq.text));
       if (w && w.level === "warn" && !pulled) {
         value = { mint, name: displayName({ symbol: v.token && v.token.symbol, name: (v.token && v.token.name) || (a.name || "").split(" / ")[0], mint }), createdAt: a.pool_created_at || null, withdraw: true };
         break;

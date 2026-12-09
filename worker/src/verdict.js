@@ -172,6 +172,6 @@ export function buildVerdict({ info, pools, lp, now = Date.now() }) {
   const LABEL = { mint: "mint authority", freeze: "freeze authority", honeypot: "honeypot check", holders: "holder spread", age: "pool age", liquidity: "liquidity", sells: "recent trades", score: "GT Score", dev: "creator holding", withdraw: "who can withdraw the liquidity" };
   const unknown = lines.filter((l) => l.level === "unknown");
   const shown = unknown.length ? [...lines.filter((l) => l.level !== "unknown"), L("unknown", "unknown", "No data yet for: " + unknown.map((l) => LABEL[l.id] || l.id).join(", ") + ".")] : lines;
-  const market = top ? { priceUsd: Number.isFinite(top.priceUsd) ? top.priceUsd : null, change1h: Number.isFinite(top.change1h) && !(top.createdAt && now - Date.parse(top.createdAt) < 3_600_000) ? top.change1h : null, spark: null } : null;
+  const market = top ? { priceUsd: Number.isFinite(top.priceUsd) ? top.priceUsd : null, change1h: Number.isFinite(top.change1h) && !(top.createdAt && now - Date.parse(top.createdAt) < 3_600_000) ? top.change1h : null, change1hRaw: Number.isFinite(top.change1h) ? top.change1h : null, spark: null } : null;
   return { level, headline, lines: shown, checks: lines, market, token: { mint: i.mint || null, name: i.name || null, symbol: i.symbol || null, imageUrl: i.imageUrl || null }, pool: top ? top.address : null };
 }
