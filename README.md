@@ -12,14 +12,14 @@ Left to right: an established token, a thin token, a pool whose liquidity can be
 
 ## Does it work? Measured on real fresh pools
 
-The clean test is log 2, which the warning rule was not written against: 70 brand-new Solana pools (pump.fun, PumpSwap, Meteora) watched log-only for about 3.8 hours on Dec 8 to 9. 30 were pulled (95% or more of liquidity gone). 26 of those 30 carried the warning before the pull. Of the 28 pools that carried it, 26 were pulled. Log 1 (20 of 20 pulls flagged) is a smaller, earlier run that the rule was written after seeing, so it is in-sample. Logs are in `data/`, and `npm run score` re-derives every number below (it needs network for a public Solana RPC, no key).
+We watched brand-new Solana pools (pump.fun, PumpSwap, Meteora) log-only in two runs on Dec 8 to 9. The test that matters is the pools that first appeared after the withdraw rule was final (Dec 8 23:59 UTC; the rule was committed 31 minutes into the second run): 21 pools, 15 were pulled (95% or more of liquidity gone), and the rule would have flagged 14 of those 15 before the pull. 15 pools were flagged, and 14 of them were pulled. That is a small sample. The whole second run (70 pools, about 3.8 hours) gives 30 pulled and 26 flagged, but its first 31 minutes were visible when the rule was written. Log 1 (20 of 20) is in-sample. The script applies the rule after the fact to the logged pool data, so "flagged" means "the rule would have flagged it", not a record of what a card showed at the time. Logs are in `data/`, and `npm run score` re-derives every number below (it needs network for a public Solana RPC, no key).
 
 | | Log 1 (data/fresh-watch-1.jsonl) | Log 2 (data/fresh-watch-2.jsonl) | Both |
 | --- | --- | --- | --- |
 | Window | Dec 8 20:33 to 23:28 UTC (about 3 h) | Dec 8 23:28 to Dec 9 03:16 UTC (about 3.8 h) | |
 | Pools in the log | 39 (only pools that alerted) | 70 | |
 | Pools that were pulled (95% or more of liquidity gone) | 20 | 30 | 50 |
-| ...of those, carried the "can withdraw in one transaction" warning on the card **before** the pull | 20 (in-sample) | **26 of 30 (87%), out of sample** | 46 of 50 |
+| ...of those, the rule would have flagged ("can withdraw in one transaction") **before** the pull | 20 (in-sample) | 26 of 30 (87%); **14 of 15 on the 21 pools first seen after the rule was final** | 46 of 50 |
 | Liquidity-drop alerts raised | 31 | 40 | |
 | ...already 95% or more gone when the alert fired (too late to act) | 20 | 30 | 50 of 71 |
 | Partial drains (some liquidity left to sell into) | 11 | 10 | 21 |
@@ -27,8 +27,8 @@ The clean test is log 2, which the warning rule was not written against: 70 bran
 
 How to read it:
 - **The before-you-buy warning is the strong result; the alert is the modest one.** Polling once a minute cannot beat a single-transaction pull (50 of 71 alerts fired after the fact), which is why the card warns before you buy instead.
-- The warning rule was written after seeing log 1, so log 1 is not a test of it. Log 2 is out of sample: 26 of 30 pulls flagged. The 4 misses are 3 pump.fun launch curves that went to nothing (the line does not cover curves) and 1 PumpSwap pool that pump.fun graduated.
-- Cost of the warning, log 2: 28 of 70 pools carried it, 26 were pulled within the window, 1 drained partly, 1 was untouched. The window is hours, not days, so this says it is accurate on fresh pools, not that every flagged pool will be pulled eventually.
+- The rule was written after seeing log 1 and committed 31 minutes into log 2, so only the 21 log-2 pools first logged after 23:59:38 UTC are a clean test: 14 of 15 pulls flagged (the one miss is a PumpSwap pool that pump.fun graduated). Across all of log 2, the 4 misses are 3 pump.fun launch curves that went to nothing (the line does not cover curves) and that 1 graduated pool.
+- Cost of the warning: in log 2, 28 of 70 pools were flagged, 26 were pulled within the window, 1 drained partly, 1 was untouched; in the clean subset, 15 pools were flagged and 14 were pulled. The window is hours, not days, so this says the rule is accurate on fresh pools, not that every flagged pool will be pulled eventually.
 - The alert is a small lift only: 4 of the 10 partial-drain alerts were false (the pool stayed calm or grew), and 13 of 30 pools that never alerted also lost half their quote balance in some hour. The sample is 10 partial drains from one night. We have not tuned thresholds on it.
 - Not measured: alert delivery latency on a Seeker (emulator pushes arrived within a minute), and any real sale with funds.
 
