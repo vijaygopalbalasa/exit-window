@@ -46,6 +46,9 @@ export async function hasSgt({ address, fetchFn = fetch, rpcUrl = DEFAULT_RPC })
     const accts = await call(fetchFn, rpcUrl, "getTokenAccountsByOwner", [address, { programId: TOKEN_2022 }, { encoding: "jsonParsed", commitment: "confirmed" }]);
     // Candidates are Token-2022 accounts holding exactly one unit of a zero-decimal token (the shape of an SGT),
     // filtered BEFORE any cap so fungible dust never counts. All candidates are read in batches of 100, up to MAX_MINTS.
+    // Why this is safe to leave as is: the perk only adds watches. Pushing a wallet past the cap means holding more than
+    // MAX_MINTS NFT-shaped Token-2022 mints, and each one costs rent, so filling the cap on purpose is expensive and only
+    // ever costs the holder this perk, never anyone else.
     // Beyond MAX_MINTS without a hit the answer is null (unknown). The caller expires a cached yes after 24 hours
     // regardless, so null can never keep a perk longer than a day.
     const all = [...new Set(accts.value.filter((a) => { const t = a.account.data.parsed.info.tokenAmount; return t.amount === "1" && t.decimals === 0; }).map((a) => a.account.data.parsed.info.mint))];
