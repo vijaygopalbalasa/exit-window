@@ -67,7 +67,7 @@ Findings that shaped the design: balances and buy/sell volume only come back fro
 
 ## Limits, plainly
 
-The home-screen widget redraws when the app opens, when the watch list changes, and when an alert arrives or is tapped while the app is running. It does not poll on a timer, so a push that arrives while the app is closed does not redraw it until you next open the app; the footer shows when it was last updated. Its data comes from the same cached verdicts and watcher history as the app, with no extra CoinGecko call.
+The home-screen widget redraws when the app opens, when the watch list changes, when an alert arrives or is tapped while the app is running, and on Android's 30-minute widget refresh (the platform minimum). A push that arrives while the app is closed therefore shows on the widget at the next refresh or app open, not instantly; the footer shows when it was last updated. Its data comes from the same cached verdicts and watcher history as the app, so it adds no extra CoinGecko calls beyond the cached verdict lookups.
 
 Live against real mainnet data, but small: no third-party users yet. The Jupiter sell is mainnet only; quote and transaction checks are unit tested, and the full sale has not been run with real funds by us. When several alerts stack into one Android notification group, tapping the group summary only opens the app; tapping an individual alert opens that token's verdict. A wallet holding more than 2000 NFT-shaped Token-2022 tokens gets no Seeker perk decision and is treated as a non-holder after 24 hours.
 

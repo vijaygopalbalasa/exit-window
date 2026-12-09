@@ -1,16 +1,25 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { deepLink, detailText, isDrop, footerText, levelColor, parseWidgetResponse } from './widget-model.ts'
+import { deepLink, detailText, emptyText, footerText, isDrop, isEmpty, levelColor, parseWidgetResponse, verdictWord } from './widget-model.ts'
 
 const item = (o = {}) => ({ mint: 'M', name: 'T', level: 'bad' as const, headline: 'High risk', liqChangePct: -40, windowMin: 10, ...o })
 
-test('a row shows the liquidity change when there is one, the verdict headline when not', () => {
+test('a row shows the liquidity change as its second line, a plain fallback when there is no history', () => {
   assert.equal(detailText(item()), 'Liquidity -40% in 10 min')
   assert.equal(detailText(item({ liqChangePct: 12 })), 'Liquidity +12% in 10 min')
-  assert.equal(detailText(item({ liqChangePct: null, windowMin: null })), 'High risk')
+  assert.equal(detailText(item({ liqChangePct: null, windowMin: null })), 'Liquidity: no history yet')
   assert.equal(detailText(item({ liqChangePct: 0 })), 'Liquidity steady')
   assert.equal(detailText(item({ liqChangePct: -2 })), 'Liquidity steady')
   assert.equal(detailText(item({ liqChangePct: 3 })), 'Liquidity +3% in 10 min')
+})
+
+test('the verdict word matches the card, and unknown levels never read as fine', () => {
+  assert.equal(verdictWord('bad'), 'High risk')
+  assert.equal(verdictWord('warn'), 'Be careful')
+  assert.equal(verdictWord('ok'), 'No red flags')
+  assert.equal(verdictWord('note'), 'No red flags')
+  assert.equal(verdictWord('unknown'), 'Not enough data')
+  assert.equal(verdictWord('purple'), 'Not enough data')
 })
 
 test('only a real liquidity drop is red text; growth and steady are neutral', () => {
@@ -35,12 +44,14 @@ test('unknown or missing levels are grey, never green', () => {
   assert.equal(levelColor(''), '#6B7280')
 })
 
-test('footer says what to do when signed out, empty, or not fetched; otherwise when it was fetched', () => {
-  assert.match(footerText(null, false, null), /turn on alerts/)
-  assert.match(footerText(null, true, null), /Open Exit Window/)
-  assert.match(footerText([], true, null), /Nothing watched/)
-  assert.match(footerText([item()], true, '2026-12-09T10:05:00Z'), /^As of \d\d:\d\d/)
-  assert.match(footerText([item()], true, 'garbage'), /Updated when/)
+test('footer is just the time; the empty state is one line that opens the app', () => {
+  assert.match(footerText([item()], '2026-12-09T10:05:00Z'), /^As of \d\d:\d\d$/)
+  assert.equal(footerText([item()], 'garbage'), 'Tap a token to open it')
+  assert.equal(emptyText(), 'Share a token to Exit Window to watch it')
+  assert.equal(isEmpty(null, false), true)
+  assert.equal(isEmpty(null, true), true)
+  assert.equal(isEmpty([], true), true)
+  assert.equal(isEmpty([item()], true), false)
 })
 
 test('the Worker response is validated: bad shapes give null, bad levels become unknown, at most 3 rows, names are capped', () => {

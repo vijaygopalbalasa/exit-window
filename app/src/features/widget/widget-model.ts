@@ -11,12 +11,20 @@ export function deepLink(mint: string): string | null {
   return MINT.test(mint) ? 'exitwindow:///?mint=' + mint : null
 }
 
-/** What a row says on the right: the liquidity change when the watcher has one, otherwise the verdict headline. */
+/** Second line of a row: the liquidity change when the watcher has history for this pool. */
 export function detailText(i: WidgetItem): string {
-  if (i.liqChangePct === null || i.windowMin === null) return i.headline
+  if (i.liqChangePct === null || i.windowMin === null) return 'Liquidity: no history yet'
   if (Math.abs(i.liqChangePct) < 3) return 'Liquidity steady'
   const sign = i.liqChangePct > 0 ? '+' : ''
   return 'Liquidity ' + sign + i.liqChangePct + '% in ' + i.windowMin + ' min'
+}
+
+/** The verdict in the card's own words. Anything unknown reads as "not enough data", never as fine. */
+export function verdictWord(level: string): string {
+  if (level === 'bad') return 'High risk'
+  if (level === 'warn') return 'Be careful'
+  if (level === 'ok' || level === 'note') return 'No red flags'
+  return 'Not enough data'
 }
 
 /** A liquidity drop of 30% or more is the only thing the widget paints red in its detail text. */
@@ -28,16 +36,20 @@ export function levelColor(level: string): Hex {
   return (LEVEL_COLOR as Record<string, Hex>)[level] ?? LEVEL_COLOR.unknown
 }
 
-/** Footer text: when the list was fetched, or a hint when there is nothing to show. */
-export function footerText(items: WidgetItem[] | null, signedIn: boolean, at: string | null): string {
-  if (!signedIn) return 'Open Exit Window and turn on alerts'
-  if (items === null) return 'Open Exit Window to refresh'
-  if (items.length === 0) return 'Nothing watched yet. Check a token and tap Watch.'
+export const emptyText = () => 'Share a token to Exit Window to watch it'
+
+/** True when there is nothing to list: signed out, not fetched yet, or no watches. */
+export function isEmpty(items: WidgetItem[] | null, signedIn: boolean): boolean {
+  return !signedIn || items === null || items.length === 0
+}
+
+/** Footer: when the list was fetched. */
+export function footerText(items: WidgetItem[] | null, at: string | null): string {
   const d = at ? new Date(at) : null
-  if (!d || Number.isNaN(d.getTime())) return 'Updated when you open the app or an alert arrives'
+  if (!d || Number.isNaN(d.getTime())) return 'Tap a token to open it'
   const hh = String(d.getHours()).padStart(2, '0')
   const mm = String(d.getMinutes()).padStart(2, '0')
-  return 'As of ' + hh + ':' + mm + ' (updates on app open and alerts)'
+  return 'As of ' + hh + ':' + mm
 }
 
 /** Validates what the Worker returned, so a bad response never renders as a green row. */

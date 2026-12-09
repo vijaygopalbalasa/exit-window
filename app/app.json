@@ -1,6 +1,6 @@
 {
   "expo": {
-    "version": "0.5.0",
+    "version": "0.5.1",
     "android": {
       "adaptiveIcon": {
         "backgroundColor": "#0B7A5B",
@@ -60,7 +60,7 @@
               "targetCellWidth": 4,
               "targetCellHeight": 2,
               "resizeMode": "horizontal|vertical",
-              "updatePeriodMillis": 0
+              "updatePeriodMillis": 1800000
             }
           ]
         }
