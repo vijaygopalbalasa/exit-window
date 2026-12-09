@@ -1,5 +1,5 @@
 // Scores each logged alert against what the pool's price did afterwards (CoinGecko onchain OHLCV, 1-minute candles).
-// Usage: COINGECKO_API_KEY=... node scripts/score-alerts.mjs logs/fresh-watch.jsonl [kind]
+// Usage: COINGECKO_API_KEY=... node scripts/score-alerts.mjs data/fresh-watch.jsonl [kind]
 import { readFileSync } from "node:fs";
 const KEY = process.env.COINGECKO_API_KEY;
 const BASE = "https://pro-api.coingecko.com/api/v3/onchain/networks/solana";

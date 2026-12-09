@@ -1,9 +1,9 @@
 // Scores each liquidity_drop alert in a fresh-watch log against the pool's own balances 30 and 60 minutes later.
 // Uses the follow-up snapshots the watcher logs for every alerted pool (every minute for 2 hours).
-// Usage: node scripts/score-followup.mjs logs/fresh-watch-2.jsonl
+// Usage: node scripts/score-followup.mjs data/fresh-watch-2.jsonl
 import { readFileSync } from "node:fs";
 
-const rows = readFileSync(process.argv[2] || "logs/fresh-watch-2.jsonl", "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l));
+const rows = readFileSync(process.argv[2] || "data/fresh-watch-2.jsonl", "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l));
 const ms = (r) => Date.parse(r.t);
 const end = Math.max(...rows.map(ms));
 const snaps = new Map();

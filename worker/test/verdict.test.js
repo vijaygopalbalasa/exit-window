@@ -192,3 +192,33 @@ test("a token that also has a pool on another venue is not described as still on
   const l = withdraw(v);
   assert.equal(l === undefined || !/launch curve/.test(l.text), true);
 });
+
+test("a dead pool (almost no real liquidity or price down 90%+) gets no green sells or GT Score tick", () => {
+  const dead = pool({ createdAt: "2026-12-09T11:20:00Z", reserveUsd: 3, quoteLiqUsd: 0.5, change1h: -100, tx: { h1: { buys: 40, sells: 50 } } });
+  const i = { ...goodInfo(), gtScore: 57 };
+  const v = buildVerdict({ info: i, pools: [dead], now: NOW });
+  assert.equal(v.level, "bad");
+  for (const id of ["sells", "score"]) assert.ok(!v.lines.some((l) => l.id === id && l.level === "ok"), id + " must not be green on a dead pool");
+  // price down 90%+ alone, with some liquidity left, has the same effect
+  const crashed = pool({ createdAt: "2026-12-09T11:20:00Z", reserveUsd: 20_000, change1h: -93, tx: { h1: { buys: 40, sells: 50 } } });
+  const w = buildVerdict({ info: i, pools: [crashed], now: NOW });
+  for (const id of ["sells", "score"]) assert.ok(!w.lines.some((l) => l.id === id && l.level === "ok"), id + " must not be green after a 90% crash");
+  // a healthy pool still gets them
+  const h = buildVerdict({ info: i, pools: [pool({ change1h: -5 })], now: NOW });
+  assert.equal(line(h, "sells").level, "ok");
+  assert.equal(line(h, "score").level, "ok");
+});
+
+test("liquidity wording never says '$0 of real liquidity'; launch curves get curve wording", () => {
+  const curve = pool({ dex: "pump-fun", createdAt: "2026-12-09T11:58:00Z", reserveUsd: 5, quoteLiqUsd: 0.2 });
+  const v = buildVerdict({ info: goodInfo(), pools: [curve], now: NOW });
+  const t = line(v, "liquidity").text;
+  assert.equal(line(v, "liquidity").level, "bad");
+  assert.doesNotMatch(t, /\$0\b/);
+  assert.match(t, /almost no real money/i);
+  assert.match(line(v, "withdraw").text, /launch curve/i);
+  const amm = pool({ dex: "pumpswap", createdAt: "2026-12-09T11:58:00Z", reserveUsd: 5, quoteLiqUsd: 0.2 });
+  const t2 = line(buildVerdict({ info: goodInfo(), pools: [amm], now: NOW }), "liquidity").text;
+  assert.doesNotMatch(t2, /\$0\b/);
+  assert.match(t2, /under \$1/i);
+});

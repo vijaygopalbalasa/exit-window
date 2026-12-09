@@ -1,11 +1,11 @@
 // Would the "can the liquidity vanish in one transaction?" line have flagged the pools that were pulled?
 // Reads a fresh-watch log, applies the same rules as worker/src/verdict.js, and reads PumpSwap creators on chain.
-// Usage: node scripts/score-vanish.mjs logs/fresh-watch.jsonl
+// Usage: node scripts/score-vanish.mjs data/fresh-watch.jsonl
 import { readFileSync } from "node:fs";
 import { readPumpswapPool } from "../worker/src/lp.js";
 import { poolAuthority } from "../worker/src/pda.js";
 
-const rows = readFileSync(process.argv[2] || "logs/fresh-watch.jsonl", "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l));
+const rows = readFileSync(process.argv[2] || "data/fresh-watch.jsonl", "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l));
 const pools = new Map(); // pool -> { dex, worstDrop }
 for (const r of rows) if (r.pool && r.dex) {
   const p = pools.get(r.pool) || { dex: r.dex, worstDrop: 0 };

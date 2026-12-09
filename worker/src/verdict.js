@@ -119,6 +119,8 @@ export function buildVerdict({ info, pools, lp, now = Date.now() }) {
   lines.push(
     !top ? L("liquidity", "unknown", "No pool with liquidity was found.")
     : topDepth === null ? L("liquidity", "unknown", "Could not confirm how much real liquidity the main pool has.")
+    : topDepth < 100 && CURVES.has(top.dex) ? L("liquidity", "bad", "Almost no real money is in the pool yet, so the price jumps on every trade.")
+    : topDepth < 1 ? L("liquidity", "bad", "Under $1 of real liquidity: a small sale moves the price a lot.")
     : topDepth < 5_000 ? L("liquidity", "bad", "Only " + usd(topDepth) + " of real liquidity: a small sale moves the price a lot.")
     : topDepth < 50_000 ? L("liquidity", "warn", usd(topDepth) + " of real liquidity in the main pool.")
     : L("liquidity", "ok", usd(topDepth) + " of real liquidity in the main pool."),
@@ -129,12 +131,17 @@ export function buildVerdict({ info, pools, lp, now = Date.now() }) {
     const h = p.tx && p.tx.h1;
     if (h && h.buys !== null && h.sells !== null) { hb += h.buys; hs += h.sells; any = true; }
   }
-  if (any && hb + hs >= 30) {
+  // A dead pool (almost no real liquidity, or the price down 90% or more) never gets a green tick for sells or
+  // GT Score: those numbers describe a market that no longer exists.
+  const dead = (topDepth !== null && topDepth < 100) || (top && Number.isFinite(top.change1h) && top.change1h <= -90);
+  if (dead) {
+    // sells and score lines are left out on purpose
+  } else if (any && hb + hs >= 30) {
     const share = hs / (hb + hs);
     lines.push(share >= 0.65 ? L("sells", "warn", Math.round(share * 100) + "% of trades in the last hour were sells.") : L("sells", "ok", Math.round(share * 100) + "% of trades in the last hour were sells."));
   } else lines.push(L("sells", "unknown", "Too few trades in the last hour to read."));
 
-  if (gtOk) {
+  if (gtOk && !dead) {
     lines.push(i.gtScore < 30 ? L("score", "warn", "CoinGecko's GT Score is low (" + Math.round(i.gtScore) + " of 100).") : L("score", "ok", "CoinGecko's GT Score is " + Math.round(i.gtScore) + " of 100."));
   }
 

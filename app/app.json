@@ -1,8 +1,9 @@
 {
   "expo": {
+    "version": "0.4.0",
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
+        "backgroundColor": "#0B7A5B",
         "backgroundImage": "./assets/images/android-icon-background.png",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
@@ -10,7 +11,7 @@
       "blockedPermissions": [
         "android.permission.SYSTEM_ALERT_WINDOW"
       ],
-      "package": "app.longtail.seeker",
+      "package": "app.exitwindow.seeker",
       "predictiveBackGestureEnabled": false,
       "googleServicesFile": "./google-services.json"
     },

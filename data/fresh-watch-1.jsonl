@@ -1,0 +1,222 @@
+{"t":"2026-12-08T20:33:51.151Z","event":"start","capAmm":40,"capCurve":30}
+{"t":"2026-12-08T20:33:54.610Z","event":"tick","n":1,"watching":34,"ok":34,"gaps":0,"alerts":0}
+{"t":"2026-12-08T20:34:56.042Z","event":"tick","n":2,"watching":34,"ok":34,"gaps":0,"alerts":0}
+{"t":"2026-12-08T20:35:55.207Z","event":"alert","pool":"AmGZyxuSPsaitBNndRJv1idTZ4C8xNJxhbwjxCJjG76d","dex":"pump-fun","name":"WSOL / SOL","kind":"liquidity_drop","severity":"high","title":"Liquidity is leaving","body":"Pool liquidity is down 88% in the last 15 minutes.","data":{"pool":"AmGZyxuSPsaitBNndRJv1idTZ4C8xNJxhbwjxCJjG76d","dropPct":88},"reserveUsd":1543.5622,"quoteBal":2.331250198}
+{"t":"2026-12-08T20:35:55.209Z","event":"alert","pool":"FapqFgJjqpcYjLRWLV4R8eUWoUnVY3dyG3SasfMJMuee","dex":"pump-fun","name":"MurderGPT / SOL","kind":"liquidity_drop","severity":"high","title":"Liquidity is leaving","body":"Pool liquidity is down 94% in the last 15 minutes.","data":{"pool":"FapqFgJjqpcYjLRWLV4R8eUWoUnVY3dyG3SasfMJMuee","dropPct":94},"reserveUsd":1697.4931,"quoteBal":0.30608519}
+{"t":"2026-12-08T20:35:55.628Z","event":"tick","n":3,"watching":34,"ok":34,"gaps":0,"alerts":2}
+{"t":"2026-12-08T20:36:55.528Z","event":"tick","n":4,"watching":34,"ok":34,"gaps":0,"alerts":0}
+{"t":"2026-12-08T20:37:55.639Z","event":"tick","n":5,"watching":34,"ok":34,"gaps":0,"alerts":0}
+{"t":"2026-12-08T20:38:57.418Z","event":"alert","pool":"396z9545y34CR2mtZXgoDBjsbif4fmxxvTm6tBEFveh4","dex":"pump-fun","name":"wSol / SOL","kind":"liquidity_drop","severity":"high","title":"Liquidity is leaving","body":"Pool liquidity is down 76% in the last 15 minutes.","data":{"pool":"396z9545y34CR2mtZXgoDBjsbif4fmxxvTm6tBEFveh4","dropPct":76},"reserveUsd":2304.1751,"quoteBal":11.323715118}
+{"t":"2026-12-08T20:38:57.805Z","event":"tick","n":6,"watching":38,"ok":38,"gaps":0,"alerts":1}
+{"t":"2026-12-08T20:39:55.756Z","event":"alert","pool":"oHTZDnKa35w48DvmY2CJyNJHUujsY165u2ytN1CFAVC","dex":"pumpswap","name":"z0 / SOL","kind":"liquidity_drop","severity":"high","title":"Liquidity is leaving","body":"Pool liquidity is down 40% in the last 15 minutes.","data":{"pool":"oHTZDnKa35w48DvmY2CJyNJHUujsY165u2ytN1CFAVC","dropPct":40},"reserveUsd":7453.6318,"quoteBal":54.83440748}
+{"t":"2026-12-08T20:39:55.757Z","event":"tick","n":7,"watching":38,"ok":38,"gaps":0,"alerts":1}
+{"t":"2026-12-08T20:40:55.900Z","event":"alert","pool":"GvycUyWA8f53s7QWJMKjwFfJjfzjW6HjHr3Xunm6NRCF","dex":"meteora-dbc","name":"Z0 / WBTC","kind":"liquidity_drop","severity":"high","title":"Liquidity is leaving","body":"Pool liquidity is down 90% in the last 15 minutes.","data":{"pool":"GvycUyWA8f53s7QWJMKjwFfJjfzjW6HjHr3Xunm6NRCF","dropPct":90},"reserveUsd":1913.799,"quoteBal":0.0007081}
+{"t":"2026-12-08T20:40:55.900Z","event":"tick","n":8,"watching":38,"ok":38,"gaps":0,"alerts":1}
+{"t":"2026-12-08T20:41:55.667Z","event":"tick","n":9,"watching":38,"ok":38,"gaps":0,"alerts":0}
+{"t":"2026-12-08T20:42:55.571Z","event":"tick","n":10,"watching":38,"ok":38,"gaps":0,"alerts":0}
+{"t":"2026-12-08T20:43:57.370Z","event":"alert","pool":"5Rei2YKMi17GDQ8rSt4gXKfqDZZ65kjVkDdsAnbRzW8j","dex":"meteora-damm-v2","name":"INU / SOL","kind":"liquidity_drop","severity":"high","title":"Liquidity is leaving","body":"Pool liquidity is down 100% in the last 15 minutes.","data":{"pool":"5Rei2YKMi17GDQ8rSt4gXKfqDZZ65kjVkDdsAnbRzW8j","dropPct":100},"reserveUsd":1.5314,"quoteBal":0.011534836}
+{"t":"2026-12-08T20:43:58.330Z","event":"alert","pool":"4JmCei2mjxA5MqApSSNedvFyNYzJ8dKhk2c9cavxfMDo","dex":"meteora-damm-v2","name":"Thicken / SOL","kind":"liquidity_drop","severity":"high","title":"Liquidity is leaving","body":"Pool liquidity is down 100% in the last 15 minutes.","data":{"pool":"4JmCei2mjxA5MqApSSNedvFyNYzJ8dKhk2c9cavxfMDo","dropPct":100},"reserveUsd":0.0000309546566878246,"quoteBal":5.15e-7}
+{"t":"2026-12-08T20:43:58.331Z","event":"tick","n":11,"watching":45,"ok":45,"gaps":0,"alerts":2}
+{"t":"2026-12-08T20:44:55.772Z","event":"alert","pool":"5aktLD4SiUXKJYaZtXKHbBT6CgRHwpDpmTDm3JKFCpf4","dex":"pump-fun","name":"Forbes / SOL","kind":"liquidity_drop","severity":"high","title":"Liquidity is leaving","body":"Pool liquidity is down 31% in the last 15 minutes.","data":{"pool":"5aktLD4SiUXKJYaZtXKHbBT6CgRHwpDpmTDm3JKFCpf4","dropPct":31},"reserveUsd":1930.9731,"quoteBal":6.958280916}
+{"t":"2026-12-08T20:44:56.237Z","event":"tick","n":12,"watching":45,"ok":45,"gaps":0,"alerts":1}
+{"t":"2026-12-08T20:45:55.620Z","event":"alert","pool":"2RN1yfKLqkXW9iuFQPgnFVmgMx7qAjkfUruB1mBGgQdC","dex":"meteora-damm-v2","name":"Tamtry / SOL","kind":"liquidity_drop","severity":"high","title":"Liquidity is leaving","body":"Pool liquidity is down 100% in the last 15 minutes.","data":{"pool":"2RN1yfKLqkXW9iuFQPgnFVmgMx7qAjkfUruB1mBGgQdC","dropPct":100},"reserveUsd":0.00001026801791,"quoteBal":1.71e-7}
+{"t":"2026-12-08T20:45:55.620Z","event":"tick","n":13,"watching":45,"ok":45,"gaps":0,"alerts":1}
+{"t":"2026-12-08T20:46:56.203Z","event":"alert","pool":"9DhnayX1uk2XouJXYVXwJPyGoqZ6pwRCQGhSj523gRVW","dex":"pumpswap","name":"SYDSPY / SOL","kind":"liquidity_drop","severity":"high","title":"Liquidity is leaving","body":"Pool liquidity is down 100% in the last 15 minutes.","data":{"pool":"9DhnayX1uk2XouJXYVXwJPyGoqZ6pwRCQGhSj523gRVW","dropPct":100},"reserveUsd":0.096,"quoteBal":0.000810229}
+{"t":"2026-12-08T20:46:56.204Z","event":"tick","n":14,"watching":45,"ok":45,"gaps":0,"alerts":1}
+{"t":"2026-12-08T20:47:56.175Z","event":"tick","n":15,"watching":45,"ok":45,"gaps":0,"alerts":0}
+{"t":"2026-12-08T20:48:58.285Z","event":"alert","pool":"HC5Gv2Nqq5BfkLZhejRPxeVGcCM1TqPk2B6DfsYxBFyR","dex":"meteora-damm-v2","name":"Tamtry / SOL","kind":"liquidity_drop","severity":"high","title":"Liquidity is leaving","body":"Pool liquidity is down 100% in the last 15 minutes.","data":{"pool":"HC5Gv2Nqq5BfkLZhejRPxeVGcCM1TqPk2B6DfsYxBFyR","dropPct":100},"reserveUsd":0.012,"quoteBal":0.000082336}
+{"t":"2026-12-08T20:48:58.286Z","event":"tick","n":16,"watching":48,"ok":48,"gaps":0,"alerts":1}
+{"t":"2026-12-08T20:49:56.199Z","event":"tick","n":17,"watching":48,"ok":48,"gaps":0,"alerts":0}
+{"t":"2026-12-08T20:50:55.691Z","event":"tick","n":18,"watching":48,"ok":48,"gaps":0,"alerts":0}
+{"t":"2026-12-08T20:51:55.618Z","event":"tick","n":19,"watching":48,"ok":48,"gaps":0,"alerts":0}
+{"t":"2026-12-08T20:52:55.733Z","event":"tick","n":20,"watching":48,"ok":48,"gaps":0,"alerts":0}
+{"t":"2026-12-08T20:53:57.701Z","event":"alert","pool":"8ZiNNBbLYFhsqAMnduGUtNkosyWbD9r18NZ51xNiQJ68","dex":"meteora-dbc","name":"STATS / SOL","kind":"migrated","severity":"info","title":"Liquidity moved to a new pool","body":"This token graduated and its liquidity moved. Watching the new pool is the next step, not a rug signal.","data":{"to":"7geXyw3VKhS9HwictgTvtWKeYAPLEkLw6wzP5nHL468r","from":"8ZiNNBbLYFhsqAMnduGUtNkosyWbD9r18NZ51xNiQJ68"},"reserveUsd":0,"quoteBal":0}
+{"t":"2026-12-08T20:53:57.703Z","event":"tick","n":21,"watching":53,"ok":53,"gaps":0,"alerts":1}
+{"t":"2026-12-08T20:54:56.716Z","event":"tick","n":22,"watching":53,"ok":53,"gaps":0,"alerts":0}
+{"t":"2026-12-08T20:55:56.272Z","event":"alert","pool":"2ZXXFqwqTaiLRxFxnnCv6WFiZyeFtQwihEebQMfrEkHu","dex":"pumpswap","name":"SPACEDOG / SOL","kind":"liquidity_drop","severity":"high","title":"Liquidity is leaving","body":"Pool liquidity is down 100% in the last 15 minutes.","data":{"pool":"2ZXXFqwqTaiLRxFxnnCv6WFiZyeFtQwihEebQMfrEkHu","dropPct":100},"reserveUsd":0.006,"quoteBal":1.3e-8}
+{"t":"2026-12-08T20:55:56.272Z","event":"tick","n":23,"watching":53,"ok":53,"gaps":0,"alerts":1}
+{"t":"2026-12-08T20:56:56.152Z","event":"tick","n":24,"watching":53,"ok":53,"gaps":0,"alerts":0}
+{"t":"2026-12-08T20:57:56.255Z","event":"tick","n":25,"watching":53,"ok":53,"gaps":0,"alerts":0}
+{"t":"2026-12-08T20:58:58.039Z","event":"alert","pool":"4KM895MKDi6qhet4VSXg7ynkh23Zm38gJK3gGBFT2gir","dex":"pumpswap","name":"WOOLCRAB / SOL","kind":"liquidity_drop","severity":"high","title":"Liquidity is leaving","body":"Pool liquidity is down 100% in the last 15 minutes.","data":{"pool":"4KM895MKDi6qhet4VSXg7ynkh23Zm38gJK3gGBFT2gir","dropPct":100},"reserveUsd":0.001690991332,"quoteBal":0.000015014}
+{"t":"2026-12-08T20:58:58.039Z","event":"alert","pool":"4pH5yCULgNdedoCknoipSCBybd3utQtgb4SAE7xUNvfr","dex":"meteora-dbc","name":"TUG / SOL","kind":"liquidity_drop","severity":"high","title":"Liquidity is leaving","body":"Pool liquidity is down 90% in the last 15 minutes.","data":{"pool":"4pH5yCULgNdedoCknoipSCBybd3utQtgb4SAE7xUNvfr","dropPct":90},"reserveUsd":3883.3781,"quoteBal":3.000500573}
+{"t":"2026-12-08T20:58:58.039Z","event":"tick","n":26,"watching":59,"ok":59,"gaps":0,"alerts":2}
+{"t":"2026-12-08T20:59:55.714Z","event":"alert","pool":"CwtBG25aZdLR35eSUB5LBFURzR3YePNGZxusfLEQomkw","dex":"meteora-damm-v2","name":"NVIDIA / SOL","kind":"liquidity_drop","severity":"high","title":"Liquidity is leaving","body":"Pool liquidity is down 100% in the last 15 minutes.","data":{"pool":"CwtBG25aZdLR35eSUB5LBFURzR3YePNGZxusfLEQomkw","dropPct":100},"reserveUsd":0.00007376480762,"quoteBal":0.000001228}
+{"t":"2026-12-08T20:59:55.714Z","event":"tick","n":27,"watching":59,"ok":59,"gaps":0,"alerts":1}
+{"t":"2026-12-08T21:00:56.197Z","event":"alert","pool":"HynnaZHDHbD65rQ7AjXcbkjYED3dqHPVA92KZQwm4NWB","dex":"meteora-dbc","name":"SNACKK9 / SOL","kind":"migrated","severity":"info","title":"Liquidity moved to a new pool","body":"This token graduated and its liquidity moved. Watching the new pool is the next step, not a rug signal.","data":{"to":"7PCRn93YA8LWAHg7GNkXW19yusAr7FX58dGaPNE3EgqK","from":"HynnaZHDHbD65rQ7AjXcbkjYED3dqHPVA92KZQwm4NWB"},"reserveUsd":0,"quoteBal":0}
+{"t":"2026-12-08T21:00:56.197Z","event":"tick","n":28,"watching":59,"ok":59,"gaps":0,"alerts":1}
+{"t":"2026-12-08T21:01:56.315Z","event":"tick","n":29,"watching":59,"ok":59,"gaps":0,"alerts":0}
+{"t":"2026-12-08T21:02:56.439Z","event":"alert","pool":"5cUwDoXfHDnZY6ek9hemQPqr8qSMZvVmVvprUzmienda","dex":"pumpswap","name":"Blame / SOL","kind":"liquidity_drop","severity":"high","title":"Liquidity is leaving","body":"Pool liquidity is down 42% in the last 15 minutes.","data":{"pool":"5cUwDoXfHDnZY6ek9hemQPqr8qSMZvVmVvprUzmienda","dropPct":42},"reserveUsd":4965.9845,"quoteBal":37.037990145}
+{"t":"2026-12-08T21:02:56.439Z","event":"tick","n":30,"watching":59,"ok":59,"gaps":0,"alerts":1}
+{"t":"2026-12-08T21:03:57.853Z","event":"alert","pool":"DF8eoD2sh8nG9CPhShjP7DakqB4cpkvSeiy65yrNHq8W","dex":"meteora-damm-v2","name":"Tamtry / SOL","kind":"liquidity_drop","severity":"high","title":"Liquidity is leaving","body":"Pool liquidity is down 100% in the last 15 minutes.","data":{"pool":"DF8eoD2sh8nG9CPhShjP7DakqB4cpkvSeiy65yrNHq8W","dropPct":100},"reserveUsd":2.0831,"quoteBal":0.016977033}
+{"t":"2026-12-08T21:03:58.238Z","event":"tick","n":31,"watching":64,"ok":64,"gaps":0,"alerts":1}
+{"t":"2026-12-08T21:04:56.231Z","event":"alert","pool":"75EKr3AcsxrecSpp29H1YuzfgWk9iTKhGiyiCPJW6yak","dex":"meteora-damm-v2","name":"Ride / SOL","kind":"liquidity_drop","severity":"high","title":"Liquidity is leaving","body":"Pool liquidity is down 100% in the last 15 minutes.","data":{"pool":"75EKr3AcsxrecSpp29H1YuzfgWk9iTKhGiyiCPJW6yak","dropPct":100},"reserveUsd":0.6664,"quoteBal":0.005115994}
+{"t":"2026-12-08T21:04:56.234Z","event":"alert","pool":"F3jhZNBRRzrBQuk5dHwmQewqQdJL2DqwjHNk5Q2cLyt","dex":"pumpswap","name":"TAMTRY / SOL","kind":"liquidity_drop","severity":"high","title":"Liquidity is leaving","body":"Pool liquidity is down 100% in the last 15 minutes.","data":{"pool":"F3jhZNBRRzrBQuk5dHwmQewqQdJL2DqwjHNk5Q2cLyt","dropPct":100},"reserveUsd":2.106731019e-7,"quoteBal":2e-9}
+{"t":"2026-12-08T21:04:56.693Z","event":"tick","n":32,"watching":64,"ok":64,"gaps":0,"alerts":2}
+{"t":"2026-12-08T21:05:56.664Z","event":"tick","n":33,"watching":64,"ok":64,"gaps":0,"alerts":0}
+{"t":"2026-12-08T21:06:56.861Z","event":"tick","n":34,"watching":64,"ok":64,"gaps":0,"alerts":0}
+{"t":"2026-12-08T21:07:55.925Z","event":"alert","pool":"7T7HzMLpfKXamaJtiatEftp9JzHmxju6NDGcenJ1X812","dex":"meteora-damm-v2","name":"QSOL / SOL","kind":"liquidity_drop","severity":"high","title":"Liquidity is leaving","body":"Pool liquidity is down 100% in the last 15 minutes.","data":{"pool":"7T7HzMLpfKXamaJtiatEftp9JzHmxju6NDGcenJ1X812","dropPct":100},"reserveUsd":1.3568,"quoteBal":0.010053944}
+{"t":"2026-12-08T21:07:55.927Z","event":"alert","pool":"Gb5CqMuhEbT5PcGDEeo93LUHKnziSBRzefKjZcWoruXC","dex":"meteora-dbc","name":"SATS / SOL","kind":"migrated","severity":"info","title":"Liquidity moved to a new pool","body":"This token graduated and its liquidity moved. Watching the new pool is the next step, not a rug signal.","data":{"to":"FGdbwG7kaaBk9v8hKrn9uiePynkruuEKDi8F5VsXioCn","from":"Gb5CqMuhEbT5PcGDEeo93LUHKnziSBRzefKjZcWoruXC"},"reserveUsd":0,"quoteBal":0}
+{"t":"2026-12-08T21:07:55.928Z","event":"alert","pool":"DBGBCVir14kC1Cb2pYEUKyNBhNtzPd8qw6fsmt4tgSMW","dex":"meteora-dbc","name":"Tamtry / SOL","kind":"migrated","severity":"info","title":"Liquidity moved to a new pool","body":"This token graduated and its liquidity moved. Watching the new pool is the next step, not a rug signal.","data":{"to":"E8bF9WtRdz5HgZqhLwePyFcAcRnkttmPGgtJyrdi83hc","from":"DBGBCVir14kC1Cb2pYEUKyNBhNtzPd8qw6fsmt4tgSMW"},"reserveUsd":0,"quoteBal":0}
+{"t":"2026-12-08T21:07:56.434Z","event":"tick","n":35,"watching":64,"ok":64,"gaps":0,"alerts":3}
+{"t":"2026-12-08T21:08:57.596Z","event":"alert","pool":"396z9545y34CR2mtZXgoDBjsbif4fmxxvTm6tBEFveh4","dex":"pump-fun","name":"wSol / SOL","kind":"liquidity_drop","severity":"high","title":"Liquidity is leaving","body":"Pool liquidity is down 32% in the last 15 minutes.","data":{"pool":"396z9545y34CR2mtZXgoDBjsbif4fmxxvTm6tBEFveh4","dropPct":32},"reserveUsd":1932.485,"quoteBal":7.090410882}
+{"t":"2026-12-08T21:08:59.022Z","event":"alert","pool":"aqbGT1pokj7xcotLn46y4kfp2ti2CysLR5wvkJpW4A7","dex":"meteora-dbc","name":"Tamtry / SOL","kind":"migrated","severity":"info","title":"Liquidity moved to a new pool","body":"This token graduated and its liquidity moved. Watching the new pool is the next step, not a rug signal.","data":{"to":"DSfZJQzPZSjiHF2Nd1KGRjZNATzfW9G8Y24dSwdsTPXh","from":"aqbGT1pokj7xcotLn46y4kfp2ti2CysLR5wvkJpW4A7"},"reserveUsd":0,"quoteBal":0}
+{"t":"2026-12-08T21:08:59.961Z","event":"tick","n":36,"watching":67,"ok":67,"gaps":0,"alerts":2}
+{"t":"2026-12-08T21:09:56.243Z","event":"alert","pool":"7qRKosrcN5rMRYHLZEYiZqkDE4tZD2QYFUZBY3rSYKkb","dex":"meteora-damm-v2","name":"VERT / SOL","kind":"liquidity_drop","severity":"high","title":"Liquidity is leaving","body":"Pool liquidity is down 100% in the last 15 minutes.","data":{"pool":"7qRKosrcN5rMRYHLZEYiZqkDE4tZD2QYFUZBY3rSYKkb","dropPct":100},"reserveUsd":0.012,"quoteBal":0.000087325}
+{"t":"2026-12-08T21:09:56.244Z","event":"tick","n":37,"watching":67,"ok":67,"gaps":0,"alerts":1}
+{"t":"2026-12-08T21:10:55.711Z","event":"alert","pool":"4pH5yCULgNdedoCknoipSCBybd3utQtgb4SAE7xUNvfr","dex":"meteora-dbc","name":"TUG / SOL","kind":"sell_pressure","severity":"high","title":"Heavy selling right now","body":"82% of the last 15 minutes of trades were sells, about $2344 sold.","data":{"pool":"4pH5yCULgNdedoCknoipSCBybd3utQtgb4SAE7xUNvfr","sells":54,"buys":12,"sellUsd":2344},"reserveUsd":1992.014,"quoteBal":1.956367153}
+{"t":"2026-12-08T21:10:56.615Z","event":"tick","n":38,"watching":67,"ok":67,"gaps":0,"alerts":1}
+{"t":"2026-12-08T21:11:56.341Z","event":"alert","pool":"oHTZDnKa35w48DvmY2CJyNJHUujsY165u2ytN1CFAVC","dex":"pumpswap","name":"z0 / SOL","kind":"liquidity_drop","severity":"high","title":"Liquidity is leaving","body":"Pool liquidity is down 36% in the last 15 minutes.","data":{"pool":"oHTZDnKa35w48DvmY2CJyNJHUujsY165u2ytN1CFAVC","dropPct":36},"reserveUsd":4874.7817,"quoteBal":31.651187208}
+{"t":"2026-12-08T21:11:56.710Z","event":"tick","n":39,"watching":67,"ok":67,"gaps":0,"alerts":1}
+{"t":"2026-12-08T21:12:55.786Z","event":"alert","pool":"6nG877XdrmN5FMQGhcDf3AYbEwJo6Biq88c1nsFwRTZQ","dex":"pumpswap","name":"Quantmaxxing / SOL","kind":"liquidity_drop","severity":"high","title":"Liquidity is leaving","body":"Pool liquidity is down 100% in the last 15 minutes.","data":{"pool":"6nG877XdrmN5FMQGhcDf3AYbEwJo6Biq88c1nsFwRTZQ","dropPct":100},"reserveUsd":14738.4323,"quoteBal":4e-9}
+{"t":"2026-12-08T21:12:56.697Z","event":"tick","n":40,"watching":67,"ok":67,"gaps":0,"alerts":1}
+{"t":"2026-12-08T21:13:59.370Z","event":"alert","pool":"2SnZtL3h4F5Rrv5tS2x3SW4J6xFay1g5tpxN9Pu6DS6v","dex":"meteora-damm-v2","name":"HOUSE / SOL","kind":"liquidity_drop","severity":"high","title":"Liquidity is leaving","body":"Pool liquidity is down 100% in the last 15 minutes.","data":{"pool":"2SnZtL3h4F5Rrv5tS2x3SW4J6xFay1g5tpxN9Pu6DS6v","dropPct":100},"reserveUsd":0.0000768069427,"quoteBal":0.00000128}
+{"t":"2026-12-08T21:13:59.372Z","event":"tick","n":41,"watching":70,"ok":70,"gaps":0,"alerts":1}
+{"t":"2026-12-08T21:14:56.154Z","event":"tick","n":42,"watching":70,"ok":70,"gaps":0,"alerts":0}
+{"t":"2026-12-08T21:15:56.707Z","event":"alert","pool":"2CTy6F1uXMLLgJ18kG1FSa558vNdgUniSMj9quSJN1JA","dex":"pumpswap","name":"INU / SOL","kind":"liquidity_drop","severity":"high","title":"Liquidity is leaving","body":"Pool liquidity is down 100% in the last 15 minutes.","data":{"pool":"2CTy6F1uXMLLgJ18kG1FSa558vNdgUniSMj9quSJN1JA","dropPct":100},"reserveUsd":0.006,"quoteBal":0.000050001}
+{"t":"2026-12-08T21:15:56.708Z","event":"alert","pool":"3EpT4JGbvmL6eM5P21RrWaB3cimcPuhLN2SjjdCfhzaH","dex":"meteora-dbc","name":"QWANTA / SOL","kind":"liquidity_drop","severity":"high","title":"Liquidity is leaving","body":"Pool liquidity is down 54% in the last 15 minutes.","data":{"pool":"3EpT4JGbvmL6eM5P21RrWaB3cimcPuhLN2SjjdCfhzaH","dropPct":54},"reserveUsd":4042.4306,"quoteBal":16.982756457}
+{"t":"2026-12-08T21:15:56.708Z","event":"alert","pool":"9y7NfpFReNSgJsmRCnDm1hir5FYByefrS4zHNiKYZMfC","dex":"meteora-dbc","name":"♾️ / SOL","kind":"liquidity_drop","severity":"high","title":"Liquidity is leaving","body":"Pool liquidity is down 93% in the last 15 minutes.","data":{"pool":"9y7NfpFReNSgJsmRCnDm1hir5FYByefrS4zHNiKYZMfC","dropPct":93},"reserveUsd":1881.6865,"quoteBal":1.31759153}
+{"t":"2026-12-08T21:15:56.708Z","event":"tick","n":43,"watching":70,"ok":70,"gaps":0,"alerts":3}
+{"t":"2026-12-08T21:16:56.652Z","event":"tick","n":44,"watching":70,"ok":70,"gaps":0,"alerts":0}
+{"t":"2026-12-08T21:17:56.675Z","event":"alert","pool":"8avewq7ew2VmnYQVWZwNmt7wtKx9XdnDhsumB4uGMpU2","dex":"bags-fm","name":"STRN / SOL","kind":"migrated","severity":"info","title":"Liquidity moved to a new pool","body":"This token graduated and its liquidity moved. Watching the new pool is the next step, not a rug signal.","data":{"to":"CDzLNRhzgWUUDAeHt1xU3sGGf8pY8vQzcnmiS4LnLhpy","from":"8avewq7ew2VmnYQVWZwNmt7wtKx9XdnDhsumB4uGMpU2"},"reserveUsd":0,"quoteBal":0}
+{"t":"2026-12-08T21:17:56.678Z","event":"tick","n":45,"watching":70,"ok":70,"gaps":0,"alerts":1}
+{"t":"2026-12-08T21:18:58.578Z","event":"tick","n":46,"watching":70,"ok":70,"gaps":0,"alerts":0}
+{"t":"2026-12-08T21:19:55.786Z","event":"alert","pool":"gp4nRL7ebxKH34oxUD2rEztS7aWTRajdZwFKEhEPg1Q","dex":"meteora-dbc","name":"FREEBTC / WBTC","kind":"liquidity_drop","severity":"high","title":"Liquidity is leaving","body":"Pool liquidity is down 38% in the last 15 minutes.","data":{"pool":"gp4nRL7ebxKH34oxUD2rEztS7aWTRajdZwFKEhEPg1Q","dropPct":38},"reserveUsd":7324.9912,"quoteBal":0.06458745}
+{"t":"2026-12-08T21:19:56.247Z","event":"tick","n":47,"watching":70,"ok":70,"gaps":0,"alerts":1}
+{"t":"2026-12-08T21:20:56.721Z","event":"tick","n":48,"watching":70,"ok":70,"gaps":0,"alerts":0}
+{"t":"2026-12-08T21:21:56.959Z","event":"alert","pool":"FDWTE4qj1L5953F3buXPBtixcweBSBaKHXVQQgWxnKQW","dex":"meteora-dbc","name":"STATS / SOL","kind":"migrated","severity":"info","title":"Liquidity moved to a new pool","body":"This token graduated and its liquidity moved. Watching the new pool is the next step, not a rug signal.","data":{"to":"9veJ8awdyfuxRhP1KawXsaoe1RqnPqQYxQ6trzqcigCs","from":"FDWTE4qj1L5953F3buXPBtixcweBSBaKHXVQQgWxnKQW"},"reserveUsd":0,"quoteBal":0}
+{"t":"2026-12-08T21:21:56.964Z","event":"tick","n":49,"watching":70,"ok":70,"gaps":0,"alerts":1}
+{"t":"2026-12-08T21:22:55.853Z","event":"alert","pool":"FmmKbkVyWrnsTcpmjHAy7UF9MaiKZbU6kDmE6P8f7RzP","dex":"meteora-dbc","name":"Tamtry / SOL","kind":"migrated","severity":"info","title":"Liquidity moved to a new pool","body":"This token graduated and its liquidity moved. Watching the new pool is the next step, not a rug signal.","data":{"to":"EU1znf1VRgsVtqXLmugWAy1uBi2DMj63J6Fb4oHTrYrH","from":"FmmKbkVyWrnsTcpmjHAy7UF9MaiKZbU6kDmE6P8f7RzP"},"reserveUsd":0,"quoteBal":0}
+{"t":"2026-12-08T21:22:55.856Z","event":"alert","pool":"gp4nRL7ebxKH34oxUD2rEztS7aWTRajdZwFKEhEPg1Q","dex":"meteora-dbc","name":"FREEBTC / WBTC","kind":"sell_pressure","severity":"high","title":"Heavy selling right now","body":"76% of the last 15 minutes of trades were sells, about $5225 sold.","data":{"pool":"gp4nRL7ebxKH34oxUD2rEztS7aWTRajdZwFKEhEPg1Q","sells":121,"buys":39,"sellUsd":5225},"reserveUsd":2987.7594,"quoteBal":0.01510187}
+{"t":"2026-12-08T21:22:56.330Z","event":"tick","n":50,"watching":70,"ok":70,"gaps":0,"alerts":2}
+{"t":"2026-12-08T21:23:57.552Z","event":"alert","pool":"CsZvRsV1CRcKggQq7CX8m9vq7dRZRkVYFQfW8CLPtFHu","dex":"pumpswap","name":"SPACEDOG / SOL","kind":"liquidity_drop","severity":"high","title":"Liquidity is leaving","body":"Pool liquidity is down 100% in the last 15 minutes.","data":{"pool":"CsZvRsV1CRcKggQq7CX8m9vq7dRZRkVYFQfW8CLPtFHu","dropPct":100},"reserveUsd":0.012,"quoteBal":0.000020001}
+{"t":"2026-12-08T21:23:57.997Z","event":"tick","n":51,"watching":70,"ok":70,"gaps":0,"alerts":1}
+{"t":"2026-12-08T21:24:56.612Z","event":"tick","n":52,"watching":70,"ok":70,"gaps":0,"alerts":0}
+{"t":"2026-12-08T21:25:56.809Z","event":"tick","n":53,"watching":70,"ok":70,"gaps":0,"alerts":0}
+{"t":"2026-12-08T21:26:56.174Z","event":"alert","pool":"dcbhwEx7qYfkcCc45fGfPc3aoc5EGD3svWee1s2SctE","dex":"pumpswap","name":"LIANG / SOL","kind":"liquidity_drop","severity":"high","title":"Liquidity is leaving","body":"Pool liquidity is down 100% in the last 15 minutes.","data":{"pool":"dcbhwEx7qYfkcCc45fGfPc3aoc5EGD3svWee1s2SctE","dropPct":100},"reserveUsd":0.018,"quoteBal":4e-9}
+{"t":"2026-12-08T21:26:56.179Z","event":"tick","n":54,"watching":70,"ok":70,"gaps":0,"alerts":1}
+{"t":"2026-12-08T21:27:56.384Z","event":"tick","n":55,"watching":70,"ok":70,"gaps":0,"alerts":0}
+{"t":"2026-12-08T21:28:59.052Z","event":"tick","n":56,"watching":70,"ok":70,"gaps":0,"alerts":0}
+{"t":"2026-12-08T21:29:56.389Z","event":"tick","n":57,"watching":70,"ok":70,"gaps":0,"alerts":0}
+{"t":"2026-12-08T21:30:55.775Z","event":"alert","pool":"5aktLD4SiUXKJYaZtXKHbBT6CgRHwpDpmTDm3JKFCpf4","dex":"pump-fun","name":"Forbes / SOL","kind":"migrated","severity":"info","title":"Liquidity moved to a new pool","body":"This token graduated and its liquidity moved. Watching the new pool is the next step, not a rug signal.","data":{"to":"DGfsUNrR19yXhqfDEwh8M4fpSj7o5Q3gMWrnY1RpTotJ","from":"5aktLD4SiUXKJYaZtXKHbBT6CgRHwpDpmTDm3JKFCpf4"},"reserveUsd":0,"quoteBal":0}
+{"t":"2026-12-08T21:30:57.187Z","event":"alert","pool":"3EpT4JGbvmL6eM5P21RrWaB3cimcPuhLN2SjjdCfhzaH","dex":"meteora-dbc","name":"QWANTA / SOL","kind":"sell_pressure","severity":"high","title":"Heavy selling right now","body":"92% of the last 15 minutes of trades were sells, about $1167 sold.","data":{"pool":"3EpT4JGbvmL6eM5P21RrWaB3cimcPuhLN2SjjdCfhzaH","sells":34,"buys":3,"sellUsd":1167},"reserveUsd":2120.971,"quoteBal":4.721226303}
+{"t":"2026-12-08T21:30:57.188Z","event":"tick","n":58,"watching":70,"ok":70,"gaps":0,"alerts":2}
+{"t":"2026-12-08T21:31:56.719Z","event":"tick","n":59,"watching":70,"ok":70,"gaps":0,"alerts":0}
+{"t":"2026-12-08T21:32:56.230Z","event":"tick","n":60,"watching":70,"ok":70,"gaps":0,"alerts":0}
+{"t":"2026-12-08T21:33:58.358Z","event":"tick","n":61,"watching":70,"ok":70,"gaps":0,"alerts":0}
+{"t":"2026-12-08T21:34:56.752Z","event":"tick","n":62,"watching":70,"ok":70,"gaps":0,"alerts":0}
+{"t":"2026-12-08T21:35:56.338Z","event":"tick","n":63,"watching":70,"ok":70,"gaps":0,"alerts":0}
+{"t":"2026-12-08T21:36:56.343Z","event":"tick","n":64,"watching":70,"ok":70,"gaps":0,"alerts":0}
+{"t":"2026-12-08T21:37:56.164Z","event":"tick","n":65,"watching":70,"ok":70,"gaps":0,"alerts":0}
+{"t":"2026-12-08T21:38:59.443Z","event":"tick","n":66,"watching":70,"ok":70,"gaps":0,"alerts":0}
+{"t":"2026-12-08T21:39:56.879Z","event":"tick","n":67,"watching":70,"ok":70,"gaps":0,"alerts":0}
+{"t":"2026-12-08T21:40:57.290Z","event":"tick","n":68,"watching":70,"ok":70,"gaps":0,"alerts":0}
+{"t":"2026-12-08T21:41:56.826Z","event":"tick","n":69,"watching":70,"ok":70,"gaps":0,"alerts":0}
+{"t":"2026-12-08T21:42:56.299Z","event":"tick","n":70,"watching":70,"ok":70,"gaps":0,"alerts":0}
+{"t":"2026-12-08T21:43:58.598Z","event":"alert","pool":"7MSY81RqctJX1Td2EafN6SmMnJHvxNfJbJwq5hdP77uM","dex":"meteora-damm-v2","name":"Tamtry / SOL","kind":"liquidity_drop","severity":"high","title":"Liquidity is leaving","body":"Pool liquidity is down 100% in the last 15 minutes.","data":{"pool":"7MSY81RqctJX1Td2EafN6SmMnJHvxNfJbJwq5hdP77uM","dropPct":100},"reserveUsd":40154.6984,"quoteBal":8.64e-7}
+{"t":"2026-12-08T21:43:59.702Z","event":"tick","n":71,"watching":70,"ok":70,"gaps":0,"alerts":1}
+{"t":"2026-12-08T21:44:58.029Z","event":"tick","n":72,"watching":70,"ok":70,"gaps":0,"alerts":0}
+{"t":"2026-12-08T21:45:57.325Z","event":"tick","n":73,"watching":70,"ok":70,"gaps":0,"alerts":0}
+{"t":"2026-12-08T21:46:57.224Z","event":"tick","n":74,"watching":70,"ok":70,"gaps":0,"alerts":0}
+{"t":"2026-12-08T21:47:57.033Z","event":"tick","n":75,"watching":70,"ok":70,"gaps":0,"alerts":0}
+{"t":"2026-12-08T21:48:58.369Z","event":"tick","n":76,"watching":70,"ok":70,"gaps":0,"alerts":0}
+{"t":"2026-12-08T21:49:57.214Z","event":"tick","n":77,"watching":70,"ok":70,"gaps":0,"alerts":0}
+{"t":"2026-12-08T21:50:56.928Z","event":"tick","n":78,"watching":70,"ok":70,"gaps":0,"alerts":0}
+{"t":"2026-12-08T21:51:57.037Z","event":"tick","n":79,"watching":70,"ok":70,"gaps":0,"alerts":0}
+{"t":"2026-12-08T21:52:55.862Z","event":"alert","pool":"396z9545y34CR2mtZXgoDBjsbif4fmxxvTm6tBEFveh4","dex":"pump-fun","name":"wSol / SOL","kind":"liquidity_drop","severity":"high","title":"Liquidity is leaving","body":"Pool liquidity is down 31% in the last 15 minutes.","data":{"pool":"396z9545y34CR2mtZXgoDBjsbif4fmxxvTm6tBEFveh4","dropPct":31},"reserveUsd":1938.9232,"quoteBal":6.643828605}
+{"t":"2026-12-08T21:52:56.347Z","event":"alert","pool":"87bjqMnfHXVhBwSqjsJH4ioAB4QdPof8qLshrPbeCPL7","dex":"meteora-damm-v2","name":"BWICK / SOL","kind":"liquidity_drop","severity":"high","title":"Liquidity is leaving","body":"Pool liquidity is down 100% in the last 15 minutes.","data":{"pool":"87bjqMnfHXVhBwSqjsJH4ioAB4QdPof8qLshrPbeCPL7","dropPct":100},"reserveUsd":0.0002367391242,"quoteBal":0.000003945}
+{"t":"2026-12-08T21:52:57.268Z","event":"tick","n":80,"watching":70,"ok":70,"gaps":0,"alerts":2}
+{"t":"2026-12-08T21:53:58.749Z","event":"tick","n":81,"watching":70,"ok":70,"gaps":0,"alerts":0}
+{"t":"2026-12-08T21:54:56.207Z","event":"tick","n":82,"watching":70,"ok":70,"gaps":0,"alerts":0}
+{"t":"2026-12-08T21:55:56.751Z","event":"tick","n":83,"watching":70,"ok":70,"gaps":0,"alerts":0}
+{"t":"2026-12-08T21:56:56.206Z","event":"tick","n":84,"watching":70,"ok":70,"gaps":0,"alerts":0}
+{"t":"2026-12-08T21:57:57.681Z","event":"tick","n":85,"watching":70,"ok":70,"gaps":0,"alerts":0}
+{"t":"2026-12-08T21:58:59.347Z","event":"tick","n":86,"watching":70,"ok":70,"gaps":0,"alerts":0}
+{"t":"2026-12-08T21:59:56.275Z","event":"tick","n":87,"watching":70,"ok":70,"gaps":0,"alerts":0}
+{"t":"2026-12-08T22:00:56.174Z","event":"tick","n":88,"watching":70,"ok":70,"gaps":0,"alerts":0}
+{"t":"2026-12-08T22:01:56.830Z","event":"tick","n":89,"watching":70,"ok":70,"gaps":0,"alerts":0}
+{"t":"2026-12-08T22:02:56.287Z","event":"tick","n":90,"watching":70,"ok":70,"gaps":0,"alerts":0}
+{"t":"2026-12-08T22:03:58.052Z","event":"tick","n":91,"watching":70,"ok":70,"gaps":0,"alerts":0}
+{"t":"2026-12-08T22:04:56.504Z","event":"tick","n":92,"watching":70,"ok":70,"gaps":0,"alerts":0}
+{"t":"2026-12-08T22:05:56.502Z","event":"tick","n":93,"watching":70,"ok":70,"gaps":0,"alerts":0}
+{"t":"2026-12-08T22:06:56.491Z","event":"tick","n":94,"watching":70,"ok":70,"gaps":0,"alerts":0}
+{"t":"2026-12-08T22:07:56.940Z","event":"tick","n":95,"watching":70,"ok":70,"gaps":0,"alerts":0}
+{"t":"2026-12-08T22:08:59.802Z","event":"tick","n":96,"watching":70,"ok":70,"gaps":0,"alerts":0}
+{"t":"2026-12-08T22:09:57.071Z","event":"tick","n":97,"watching":70,"ok":70,"gaps":0,"alerts":0}
+{"t":"2026-12-08T22:10:56.790Z","event":"tick","n":98,"watching":70,"ok":70,"gaps":0,"alerts":0}
+{"t":"2026-12-08T22:11:56.385Z","event":"tick","n":99,"watching":70,"ok":70,"gaps":0,"alerts":0}
+{"t":"2026-12-08T22:12:56.373Z","event":"tick","n":100,"watching":70,"ok":70,"gaps":0,"alerts":0}
+{"t":"2026-12-08T22:13:58.614Z","event":"tick","n":101,"watching":70,"ok":70,"gaps":0,"alerts":0}
+{"t":"2026-12-08T22:14:58.724Z","event":"tick","n":102,"watching":70,"ok":70,"gaps":0,"alerts":0}
+{"t":"2026-12-08T22:15:56.952Z","event":"tick","n":103,"watching":70,"ok":70,"gaps":0,"alerts":0}
+{"t":"2026-12-08T22:16:56.229Z","event":"tick","n":104,"watching":70,"ok":70,"gaps":0,"alerts":0}
+{"t":"2026-12-08T22:17:56.173Z","event":"tick","n":105,"watching":70,"ok":70,"gaps":0,"alerts":0}
+{"t":"2026-12-08T22:18:58.046Z","event":"tick","n":106,"watching":70,"ok":70,"gaps":0,"alerts":0}
+{"t":"2026-12-08T22:19:56.806Z","event":"tick","n":107,"watching":70,"ok":70,"gaps":0,"alerts":0}
+{"t":"2026-12-08T22:20:56.782Z","event":"tick","n":108,"watching":70,"ok":70,"gaps":0,"alerts":0}
+{"t":"2026-12-08T22:21:56.410Z","event":"tick","n":109,"watching":70,"ok":70,"gaps":0,"alerts":0}
+{"t":"2026-12-08T22:22:56.319Z","event":"tick","n":110,"watching":70,"ok":70,"gaps":0,"alerts":0}
+{"t":"2026-12-08T22:23:59.716Z","event":"tick","n":111,"watching":70,"ok":70,"gaps":0,"alerts":0}
+{"t":"2026-12-08T22:24:57.066Z","event":"tick","n":112,"watching":70,"ok":70,"gaps":0,"alerts":0}
+{"t":"2026-12-08T22:25:56.360Z","event":"tick","n":113,"watching":70,"ok":70,"gaps":0,"alerts":0}
+{"t":"2026-12-08T22:26:56.366Z","event":"tick","n":114,"watching":70,"ok":70,"gaps":0,"alerts":0}
+{"t":"2026-12-08T22:27:57.014Z","event":"tick","n":115,"watching":70,"ok":70,"gaps":0,"alerts":0}
+{"t":"2026-12-08T22:28:58.833Z","event":"tick","n":116,"watching":70,"ok":70,"gaps":0,"alerts":0}
+{"t":"2026-12-08T22:29:56.855Z","event":"tick","n":117,"watching":70,"ok":70,"gaps":0,"alerts":0}
+{"t":"2026-12-08T22:30:56.801Z","event":"tick","n":118,"watching":70,"ok":70,"gaps":0,"alerts":0}
+{"t":"2026-12-08T22:31:56.394Z","event":"tick","n":119,"watching":70,"ok":70,"gaps":0,"alerts":0}
+{"t":"2026-12-08T22:32:56.499Z","event":"tick","n":120,"watching":70,"ok":70,"gaps":0,"alerts":0}
+{"t":"2026-12-08T22:33:59.071Z","event":"tick","n":121,"watching":70,"ok":70,"gaps":0,"alerts":0}
+{"t":"2026-12-08T22:34:57.017Z","event":"tick","n":122,"watching":70,"ok":70,"gaps":0,"alerts":0}
+{"t":"2026-12-08T22:35:56.317Z","event":"tick","n":123,"watching":70,"ok":70,"gaps":0,"alerts":0}
+{"t":"2026-12-08T22:36:56.531Z","event":"tick","n":124,"watching":70,"ok":70,"gaps":0,"alerts":0}
+{"t":"2026-12-08T22:37:56.420Z","event":"tick","n":125,"watching":70,"ok":70,"gaps":0,"alerts":0}
+{"t":"2026-12-08T22:38:59.432Z","event":"tick","n":126,"watching":70,"ok":70,"gaps":0,"alerts":0}
+{"t":"2026-12-08T22:39:56.550Z","event":"tick","n":127,"watching":70,"ok":70,"gaps":0,"alerts":0}
+{"t":"2026-12-08T22:40:56.453Z","event":"tick","n":128,"watching":70,"ok":70,"gaps":0,"alerts":0}
+{"t":"2026-12-08T22:41:56.774Z","event":"tick","n":129,"watching":70,"ok":70,"gaps":0,"alerts":0}
+{"t":"2026-12-08T22:42:56.565Z","event":"tick","n":130,"watching":70,"ok":70,"gaps":0,"alerts":0}
+{"t":"2026-12-08T22:43:58.216Z","event":"tick","n":131,"watching":70,"ok":70,"gaps":0,"alerts":0}
+{"t":"2026-12-08T22:44:57.021Z","event":"tick","n":132,"watching":70,"ok":70,"gaps":0,"alerts":0}
+{"t":"2026-12-08T22:45:56.519Z","event":"tick","n":133,"watching":70,"ok":70,"gaps":0,"alerts":0}
+{"t":"2026-12-08T22:46:56.368Z","event":"tick","n":134,"watching":70,"ok":70,"gaps":0,"alerts":0}
+{"t":"2026-12-08T22:47:56.850Z","event":"tick","n":135,"watching":70,"ok":70,"gaps":0,"alerts":0}
+{"t":"2026-12-08T22:48:58.676Z","event":"tick","n":136,"watching":70,"ok":70,"gaps":0,"alerts":0}
+{"t":"2026-12-08T22:49:57.133Z","event":"tick","n":137,"watching":70,"ok":70,"gaps":0,"alerts":0}
+{"t":"2026-12-08T22:50:57.443Z","event":"tick","n":138,"watching":70,"ok":70,"gaps":0,"alerts":0}
+{"t":"2026-12-08T22:51:56.734Z","event":"tick","n":139,"watching":70,"ok":70,"gaps":0,"alerts":0}
+{"t":"2026-12-08T22:52:56.431Z","event":"tick","n":140,"watching":70,"ok":70,"gaps":0,"alerts":0}
+{"t":"2026-12-08T22:53:58.225Z","event":"tick","n":141,"watching":70,"ok":70,"gaps":0,"alerts":0}
+{"t":"2026-12-08T22:54:56.391Z","event":"tick","n":142,"watching":70,"ok":70,"gaps":0,"alerts":0}
+{"t":"2026-12-08T22:55:56.525Z","event":"tick","n":143,"watching":70,"ok":70,"gaps":0,"alerts":0}
+{"t":"2026-12-08T22:56:56.456Z","event":"tick","n":144,"watching":70,"ok":70,"gaps":0,"alerts":0}
+{"t":"2026-12-08T22:57:56.569Z","event":"tick","n":145,"watching":70,"ok":70,"gaps":0,"alerts":0}
+{"t":"2026-12-08T22:58:58.253Z","event":"tick","n":146,"watching":70,"ok":70,"gaps":0,"alerts":0}
+{"t":"2026-12-08T22:59:56.991Z","event":"tick","n":147,"watching":70,"ok":70,"gaps":0,"alerts":0}
+{"t":"2026-12-08T23:00:56.902Z","event":"tick","n":148,"watching":70,"ok":70,"gaps":0,"alerts":0}
+{"t":"2026-12-08T23:01:56.560Z","event":"tick","n":149,"watching":70,"ok":70,"gaps":0,"alerts":0}
+{"t":"2026-12-08T23:02:56.476Z","event":"tick","n":150,"watching":70,"ok":70,"gaps":0,"alerts":0}
+{"t":"2026-12-08T23:03:59.735Z","event":"tick","n":151,"watching":70,"ok":70,"gaps":0,"alerts":0}
+{"t":"2026-12-08T23:04:57.590Z","event":"tick","n":152,"watching":70,"ok":70,"gaps":0,"alerts":0}
+{"t":"2026-12-08T23:05:56.817Z","event":"tick","n":153,"watching":70,"ok":70,"gaps":0,"alerts":0}
+{"t":"2026-12-08T23:06:56.830Z","event":"tick","n":154,"watching":70,"ok":70,"gaps":0,"alerts":0}
+{"t":"2026-12-08T23:07:56.525Z","event":"tick","n":155,"watching":70,"ok":70,"gaps":0,"alerts":0}
+{"t":"2026-12-08T23:08:58.687Z","event":"tick","n":156,"watching":70,"ok":70,"gaps":0,"alerts":0}
+{"t":"2026-12-08T23:09:56.515Z","event":"tick","n":157,"watching":70,"ok":70,"gaps":0,"alerts":0}
+{"t":"2026-12-08T23:10:56.392Z","event":"tick","n":158,"watching":70,"ok":70,"gaps":0,"alerts":0}
+{"t":"2026-12-08T23:11:56.812Z","event":"tick","n":159,"watching":70,"ok":70,"gaps":0,"alerts":0}
+{"t":"2026-12-08T23:12:56.460Z","event":"tick","n":160,"watching":70,"ok":70,"gaps":0,"alerts":0}
+{"t":"2026-12-08T23:13:58.518Z","event":"tick","n":161,"watching":70,"ok":70,"gaps":0,"alerts":0}
+{"t":"2026-12-08T23:14:56.315Z","event":"tick","n":162,"watching":70,"ok":70,"gaps":0,"alerts":0}
+{"t":"2026-12-08T23:15:56.596Z","event":"tick","n":163,"watching":70,"ok":70,"gaps":0,"alerts":0}
+{"t":"2026-12-08T23:16:56.587Z","event":"tick","n":164,"watching":70,"ok":70,"gaps":0,"alerts":0}
+{"t":"2026-12-08T23:17:57.107Z","event":"tick","n":165,"watching":70,"ok":70,"gaps":0,"alerts":0}
+{"t":"2026-12-08T23:18:58.296Z","event":"tick","n":166,"watching":70,"ok":70,"gaps":0,"alerts":0}
+{"t":"2026-12-08T23:19:56.430Z","event":"tick","n":167,"watching":70,"ok":70,"gaps":0,"alerts":0}
+{"t":"2026-12-08T23:20:56.721Z","event":"tick","n":168,"watching":70,"ok":70,"gaps":0,"alerts":0}
+{"t":"2026-12-08T23:21:56.821Z","event":"tick","n":169,"watching":70,"ok":70,"gaps":0,"alerts":0}
+{"t":"2026-12-08T23:22:56.733Z","event":"tick","n":170,"watching":70,"ok":70,"gaps":0,"alerts":0}
+{"t":"2026-12-08T23:23:59.086Z","event":"tick","n":171,"watching":70,"ok":70,"gaps":0,"alerts":0}
+{"t":"2026-12-08T23:24:56.642Z","event":"tick","n":172,"watching":70,"ok":70,"gaps":0,"alerts":0}
+{"t":"2026-12-08T23:25:56.544Z","event":"tick","n":173,"watching":70,"ok":70,"gaps":0,"alerts":0}
+{"t":"2026-12-08T23:26:56.380Z","event":"tick","n":174,"watching":70,"ok":70,"gaps":0,"alerts":0}
+{"t":"2026-12-08T23:27:56.396Z","event":"tick","n":175,"watching":70,"ok":70,"gaps":0,"alerts":0}

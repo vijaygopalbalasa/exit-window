@@ -1,0 +1,9 @@
+{
+  "name": "exit-window",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "score": "node scripts/score-all.mjs",
+    "test": "cd worker && node --test"
+  }
+}

@@ -169,6 +169,7 @@ export function CheckFeatureEntry() {
             </View>
           ) : null}
           <VerdictCard verdict={verdict.data} />
+          <CoingeckoAttribution />
           {wallet.account && mint ? <SellCard account={wallet.account} mint={mint} wallet={wallet} /> : null}
           {session ? (
             <Button variant={watching ? 'outline' : 'primary'} onPress={() => void toggleWatch()} testID="watch-button">
@@ -184,7 +185,7 @@ export function CheckFeatureEntry() {
           )}
         </View>
       ) : null}
-      <CoingeckoAttribution />
+      {verdict.data ? null : <CoingeckoAttribution />}
     </ShellUiPage>
   )
 }

@@ -17,7 +17,6 @@ google-services.json
 android/
 service-account*.json
 .dev.vars
-logs/
 coverage-*.txt
 scratch-*.json
 tail.log

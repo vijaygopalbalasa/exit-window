@@ -7,7 +7,7 @@ publisher:
   email: "" # TODO(owner): publisher contact email, required by the dApp Store
 app:
   name: Exit Window
-  android_package: app.longtail.seeker
+  android_package: app.exitwindow.seeker
   urls:
     license_url: https://github.com/vijaygopalbalasa/exit-window/blob/main/app/LICENSE
     copyright_url: https://github.com/vijaygopalbalasa/exit-window
@@ -24,7 +24,7 @@ release:
         holders are, and how the last hour of trades looks. Watch a token with a wallet sign-in (an empty
         wallet works) and your phone gets a push alert when liquidity leaves, big holders sell, or selling
         spikes. If you hold the token, one tap prepares a sell on Jupiter that your wallet approves.
-        Data by Coingecko API.
+        Powered by CoinGecko API.
       new_in_version: First release.
   files:
     - purpose: icon
@@ -34,13 +34,17 @@ release:
     - purpose: screenshot
       uri: ../docs/screens/2-risky.png
     - purpose: screenshot
-      uri: ../docs/screens/3-alert.png
+      uri: ../docs/screens/3-withdraw-warning.png
+    - purpose: screenshot
+      uri: ../docs/screens/4-alert.png
+    - purpose: screenshot
+      uri: ../docs/screens/5-wallet.png
     - purpose: install
-      uri: ../dist/exit-window.apk
+      uri: ../dist/exit-window-v0.4.0.apk
   android_details:
-    android_package: app.longtail.seeker
+    android_package: app.exitwindow.seeker
     min_sdk: 24
-    version: "1.0.0"
+    version: "0.4.0"
     version_code: 1
     locales: [en-US]
     permissions: [android.permission.INTERNET, android.permission.POST_NOTIFICATIONS]

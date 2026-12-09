@@ -1,5 +1,5 @@
 {
-  "name": "app",
+  "name": "exit-window-app",
   "scripts": {
     "android": "expo run:android",
     "android:build": "expo prebuild -p android",
@@ -16,7 +16,7 @@
     "web": "expo start --web"
   },
   "displayName": "App example",
-  "description": "A Solana mobile app template with Expo, React Native, Solana Kit, Mobile Wallet Adapter actions, and Uniwind.",
+  "description": "Exit Window: share a Solana token, get a plain verdict from CoinGecko onchain data, and get warned while you can still sell. Seeker-first Expo app.",
   "usecase": "Mobile",
   "keywords": [
     "expo",
@@ -29,7 +29,7 @@
     "wallet-ui"
   ],
   "main": "./index.js",
-  "version": "0.0.0",
+  "version": "0.4.0",
   "dependencies": {
     "@expo/metro-runtime": "~58.0.15",
     "@expo/vector-icons": "^15.0.2",
