@@ -16,7 +16,7 @@ Established tokens are judged in context: a stablecoin issuer that can freeze wa
 
 ## Install and try it (about 2 minutes)
 
-1. Download `exit-window.apk` from the latest [release](../../releases) and install it on a Seeker, an Android phone, or an emulator (arm64 and x86_64 are both in the APK).
+1. Download the APK (`exit-window-v*.apk`) from the latest [release](../../releases) and install it on a Seeker, an Android phone, or an emulator (arm64 and x86_64 are both in the APK).
 2. On an emulator, install a wallet that supports Mobile Wallet Adapter. The Solana Mobile **Fake Wallet** from the [mobile-wallet-adapter repo](https://github.com/solana-mobile/mobile-wallet-adapter) works.
 3. Open Exit Window, tap an example or paste a token address, read the card.
 4. Open the Wallet tab, connect, then "Turn on alerts" and approve the sign-in in the wallet. Open the Watching tab and tap "Send test alert".
