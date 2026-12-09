@@ -15,6 +15,7 @@ import { useTokenRefresh } from '@/features/alerts/use-token-refresh'
 import { AppProviders } from '@/features/core/data-access/app-providers'
 import { useTheme } from '@/features/shell/data-access/use-theme'
 import { refreshWidget } from '@/features/widget/refresh'
+import { watchKey } from '@/features/widget/widget-model'
 
 configureNotifications()
 
@@ -59,8 +60,15 @@ function useWidgetRefresh() {
   const qc = useQueryClient()
   useEffect(() => {
     void refreshWidget(true)
+    let key: string | null = null
     return qc.getQueryCache().subscribe((e) => {
-      if (e.type === 'updated' && e.query.queryKey[0] === 'watches' && e.action.type === 'success') void refreshWidget()
+      if (e.type === 'updated' && e.query.queryKey[0] === 'watches' && e.action.type === 'success') {
+        // A token added or removed redraws at once; a refetch of the same list stays throttled.
+        const next = watchKey(e.query.state.data as { watches?: { mint: string }[] } | undefined)
+        const changed = key !== null && next !== key
+        key = next
+        void refreshWidget(changed)
+      }
     })
   }, [qc])
 }

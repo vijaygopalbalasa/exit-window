@@ -538,3 +538,8 @@ test("/v1/widget is rate limited like the other routes", async () => {
   for (let i = 0; i < 40; i++) last = (await ctx.app(req("/v1/widget", { headers: h }))).status;
   assert.equal(last, 429);
 });
+
+test("the default per-IP daily share is 300 uncached lookups", async () => {
+  const { IP_DAILY_CAP } = await import("../src/app.js");
+  assert.equal(IP_DAILY_CAP, 300);
+});

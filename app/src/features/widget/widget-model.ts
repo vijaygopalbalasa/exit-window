@@ -75,3 +75,8 @@ export function parseWidgetResponse(body: unknown): { items: WidgetItem[]; at: s
   }
   return { items, at: typeof b.at === 'string' ? b.at : null }
 }
+
+/** A stable key for the watch list: it changes when a token is added or removed, so the widget redraws at once. */
+export function watchKey(data: { watches?: { mint: string }[] } | undefined | null): string {
+  return (data?.watches ?? []).map((w) => w.mint).join(',')
+}

@@ -56,7 +56,7 @@ All data is the CoinGecko onchain API (Pro), called only from our Cloudflare Wor
 | `/onchain/networks/solana/pools/{pool}/ohlcv/minute` | the 3 hour price line on the card |
 | `/onchain/networks/solana/new_pools` | the "Brand new" example |
 
-Findings that shaped the design: balances and buy/sell volume only come back from `pools/multi` with the include flags; holder data is often empty for tokens under an hour old and honeypot is usually "unknown", so the card says so instead of passing; pump.fun curve pools hold almost no real quote token, so the watcher compares the quote-token balance (not USD) and reports a graduation as a migration, never a rug. Verdict lookups are capped at 9,000 upstream calls a day and the watcher at 6,000, counted in D1, with a short cache and a per-IP limit. Every data screen carries "Powered by CoinGecko API" linked to coingecko.com/en/api.
+Findings that shaped the design: balances and buy/sell volume only come back from `pools/multi` with the include flags; holder data is often empty for tokens under an hour old and honeypot is usually "unknown", so the card says so instead of passing; pump.fun curve pools hold almost no real quote token, so the watcher compares the quote-token balance (not USD) and reports a graduation as a migration, never a rug. Verdict lookups are capped at 9,000 upstream calls a day and the watcher at 6,000, counted in D1, with a short cache and a per-IP limit of 300 uncached lookups a day (cached lookups are free). Every data screen carries "Powered by CoinGecko API" linked to coingecko.com/en/api.
 
 ## How Solana Mobile is used
 

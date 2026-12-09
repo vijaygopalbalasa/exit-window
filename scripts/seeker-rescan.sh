@@ -3,4 +3,4 @@
 # Needs COINGECKO_API_KEY in .env. Prints mints to paste into the app.
 set -euo pipefail
 set -a; . ./.env; set +a
-for i in 1 2 3; do node scripts/red-candidates.mjs; sleep 20; done
+for i in 1 2; do node scripts/red-candidates.mjs; sleep 20; done

@@ -14,7 +14,7 @@ const SGT_TTL_MS = 24 * 3_600_000;
 const SGT_RETRY_MS = 10 * 60_000;
 const VERDICT_TTL_MS = 60_000;
 const NEGATIVE_TTL_MS = 10 * 60_000;
-const IP_DAILY_CAP = 150; // upstream verdict lookups per IP per UTC day (cache hits are free)
+export const IP_DAILY_CAP = 300; // upstream verdict lookups per IP per UTC day (cache hits are free)
 const RATE = { windowMs: 60_000, max: 30 };
 const NET = "solana";
 

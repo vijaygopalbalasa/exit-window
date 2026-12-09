@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { deepLink, detailText, emptyText, footerText, isDrop, isEmpty, levelColor, parseWidgetResponse, verdictWord } from './widget-model.ts'
+import { watchKey, deepLink, detailText, emptyText, footerText, isDrop, isEmpty, levelColor, parseWidgetResponse, verdictWord } from './widget-model.ts'
 
 const item = (o = {}) => ({ mint: 'M', name: 'T', level: 'bad' as const, headline: 'High risk', liqChangePct: -40, windowMin: 10, ...o })
 
@@ -63,4 +63,13 @@ test('the Worker response is validated: bad shapes give null, bad levels become 
   assert.equal(r.items[0].name.length, 24)
   assert.equal(r.items[0].liqChangePct, null)
   assert.equal(r.at, '2026-12-09T10:00:00Z')
+})
+
+test('watchKey changes when a token is added or removed, not when the same list is fetched again', () => {
+  const a = { watches: [{ mint: 'A' }, { mint: 'B' }] }
+  assert.equal(watchKey(a), watchKey({ watches: [{ mint: 'A' }, { mint: 'B' }] }))
+  assert.notEqual(watchKey(a), watchKey({ watches: [{ mint: 'C' }, { mint: 'A' }, { mint: 'B' }] }))
+  assert.notEqual(watchKey(a), watchKey({ watches: [{ mint: 'A' }] }))
+  assert.equal(watchKey(undefined), '')
+  assert.equal(watchKey({ watches: [] }), '')
 })
