@@ -60,7 +60,16 @@ We ran the watcher log-only over about 70 brand-new Solana pools (pump.fun, Pump
 - **20 of 31 (65%) fired when 95% or more of the pool's liquidity was already gone.** These are single-transaction pulls on PumpSwap and Meteora DAMM v2. A once-a-minute poll cannot beat them, so they are not exit warnings. The alert now says "Liquidity was pulled ... selling may not be possible" instead of pretending to be early.
 - **11 of 31 (35%) were partial drains (31% to 94% down at alert time) where some liquidity was left to sell into.** In 7 of those 11 the pool then lost at least half of what remained. In 4 it stayed flat. None came back up.
 - No alert we reviewed was a false positive in the sense of liquidity returning, but this is 31 samples from one afternoon and several are dust-sized pools, so it is not a precision claim. We have not yet measured price at +30 and +60 minutes for these (the older log did not record it).
-- Lead time: not measured on this first set. A new log records every alerted pool for 2 hours after the alert; numbers will be added here when that run has data.
+- Lead time: not measurable on this first set. See the second log below.
+
+### Second log (Dec 8 to 9, 2 hours of follow-up per alerted pool)
+
+A second run (`logs/fresh-watch-2.jsonl`, scored by `scripts/score-followup.mjs`) watched about 70 fresh pools for about 2.5 hours and recorded the alerted pools every minute for 2 hours afterwards. Observed until 02:00 UTC on Dec 9.
+
+- 40 distinct pools raised a liquidity-drop alert. **30 of 40 (75%) were already 95% or more gone** when it fired. No lead time is possible there.
+- **10 of 40 were partial drains. 6 of those 10 then lost at least half of what was left (liquidity or price) within 60 minutes. 4 of 10 stayed flat or rose, so 4 of 10 were false positives.** Median time from alert to that second loss: 8 minutes (4, 5, 7, 8, 12 and 55). Three of the four false positives were launch curves (pump.fun and Meteora DBC) already down 64% to 91% at alert time that then stayed calm; the fourth was a PumpSwap pool that grew.
+- Baseline: of 30 pools that never alerted and were watched for at least 60 minutes, 13 lost half their quote-side balance in some 60-minute window. Fresh pools are volatile, so a 6-in-10 hit rate is only a small lift over that baseline.
+- n is 10 for the partial drains, from one night, many of them tiny pools. This is a rough rate, not a precision claim. We have not tuned the thresholds on it, because tuning on 10 samples would fit noise.
 
 What this means for the pitch: the useful alerts are gradual drains and sell-pressure spikes; an instant liquidity pull cannot be warned about by polling, which is why the verdict card also checks authorities, holder concentration and real liquidity before you buy.
 
