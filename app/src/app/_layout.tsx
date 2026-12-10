@@ -6,7 +6,7 @@ import Ionicons from '@expo/vector-icons/Ionicons'
 import * as Notifications from 'expo-notifications'
 import { useRouter } from 'expo-router'
 import { Tabs } from 'expo-router/js-tabs'
-import { ShareIntentProvider } from 'expo-share-intent'
+import { ShareIntentProvider, useShareIntentContext } from 'expo-share-intent'
 import { useQueryClient } from '@tanstack/react-query'
 import { useEffect } from 'react'
 
@@ -74,9 +74,19 @@ function useWidgetRefresh() {
   }, [qc])
 }
 
+// A token shared into the app while another tab is showing opens on the Check tab, where it is read.
+function useShareToCheck() {
+  const router = useRouter()
+  const { hasShareIntent } = useShareIntentContext()
+  useEffect(() => {
+    if (hasShareIntent) router.navigate('/' as never)
+  }, [hasShareIntent, router])
+}
+
 function AppTabs() {
   const { backgroundColor, isDark, mutedColor, tintColor } = useTheme()
   useAlertTaps()
+  useShareToCheck()
   useTokenRefresh()
   useWidgetRefresh()
 

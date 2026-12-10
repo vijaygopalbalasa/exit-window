@@ -31,6 +31,8 @@ wait_text() { local t=0; while [ "$t" -lt "${2:-40}" ]; do [ -n "$(find_text "$1
 ours() { adbs shell dumpsys notification 2>/dev/null | grep -c "pkg=$PKG" || true; }
 # Package names ONLY (grep -o keeps just "pkg=<name>"); titles and text are never printed, logged or saved.
 others() { adbs shell dumpsys notification 2>/dev/null | grep -o "pkg=[a-zA-Z0-9._]*" | sort -u | grep -v "pkg=$PKG" | grep -v "pkg=android$" | grep -v "pkg=com.android.systemui$" || true; }
+# The Watch button sits under the verdict; on a card with a price chart it can be below the fold, so scroll and look again.
+press_watch() { local i; for i in 1 2 3; do tap_text ", Watch this token" && return 0; tap_text "Watch this token" && return 0; adbs shell input swipe 600 1900 600 900 300; sleep 1; done; return 1; }
 keyguard_up() { adbs shell dumpsys window 2>/dev/null | grep -Eq "mShowingLockscreen=true|isKeyguardShowing=true|mKeyguardShowing=true"; }
 
 record_start() { # segments of 170 s until stopped; names $RAW-<name>-<n>.mp4 on the device
@@ -59,14 +61,14 @@ run)
 
   echo "1/6 Picking 3 live pools that carry the withdraw warning (they age out fast)..."
   set -a; . ./.env; set +a
-  MINTS="$(node scripts/red-candidates.mjs 2>/dev/null | node -e '
+  [ -n "${EW_MINTS:-}" ] && MINTS="$(echo "$EW_MINTS" | tr ' ' '\n')" || MINTS="$(node scripts/red-candidates.mjs 2>/dev/null | node -e '
     const t = require("fs").readFileSync(0, "utf8"); const a = JSON.parse(t.slice(t.indexOf("[")));
     const seen = new Set(); for (const c of a) { if (c.flags.some((f) => f.startsWith("withdraw")) && !seen.has(c.mint)) { seen.add(c.mint); console.log(c.mint); } if (seen.size === 3) break; }')"
   [ "$(echo "$MINTS" | grep -c .)" -ge 3 ] || { echo "fewer than 3 live withdrawable pools right now; wait a few minutes and run again"; echo "$MINTS"; exit 1; }
   echo "$MINTS"
 
   echo "2/6 These apps have notifications on the phone (package names only). Clear or silence these before we record:"
-  others; read -r -p "   Done? Press Enter. " _
+  others; read -r -p "   Done? Press Enter. " _ || true
 
   echo "3/6 YOUR ONE STEP: Wallet tab, Connect, approve in your wallet, approve the sign-in message."
   adbs shell am start -n "$PKG/.MainActivity" >/dev/null; sleep 3
@@ -77,9 +79,11 @@ run)
   echo "4/6 Recording starts; watching the 3 pools..."
   record_start "$NAME"; trap 'record_stop "$NAME"' EXIT
   sleep 2
+  tap_text "Check" || true; sleep 2 # a shared token opens on the Check tab only when that tab is showing
   for m in $MINTS; do
     adbs shell am start -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT "$m" -n "$PKG/.MainActivity" >/dev/null; sleep 6
-    wait_text "Watch this token" 30 && tap_text "Watch this token" && echo "   watching $m" || echo "   could not press Watch for $m (already watched, or card did not load)"
+    wait_text "Check another token" 30 || true
+    press_watch && echo "   watching $m" || echo "   could not press Watch for $m (already watched, or card did not load)"
     sleep 3
   done
   tap_text "Watching" || true; sleep 4
