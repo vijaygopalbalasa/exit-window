@@ -37,7 +37,9 @@ keyguard_up() { adbs shell dumpsys window 2>/dev/null | grep -Eq "mShowingLocksc
 
 record_start() { # segments of 170 s until stopped; names $RAW-<name>-<n>.mp4 on the device
   local name="$1"
-  ( n=1; while :; do adbs shell screenrecord --size 1080x2400 --bit-rate 12000000 --time-limit 170 "/sdcard/$name-$n.mp4" >/dev/null 2>&1 || true; n=$((n + 1)); done ) &
+  # A screenrecord that dies at once (screen off) is retried after a pause, never in a tight loop.
+  ( n=1; while :; do s=$(date +%s); adbs shell screenrecord --size 1080x2400 --bit-rate 12000000 --time-limit 170 "/sdcard/$name-$n.mp4" >/dev/null 2>&1 || true
+      if [ $(( $(date +%s) - s )) -lt 5 ]; then adbs shell rm -f "/sdcard/$name-$n.mp4" >/dev/null 2>&1 || true; sleep 5; else n=$((n + 1)); fi; done ) &
   REC_PID=$!
 }
 record_stop() {
