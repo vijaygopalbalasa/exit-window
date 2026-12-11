@@ -4,6 +4,7 @@
 export const DEFAULTS = {
   windowMs: 15 * 60_000, // reference window for the liquidity high-water mark
   liqDropPct: 0.3, // quote-token balance fell this much from the window high
+  goneFrac: 0.05, // since watching began: alert once when the quote balance is under this share of its peak
   minLiqUsd: 500, // ignore dust pools
   confirmTicks: 2, // a condition must hold this many consecutive reads
   cooldownMs: 30 * 60_000, // per alert kind
@@ -16,7 +17,7 @@ export const DEFAULTS = {
 };
 
 export function newState() {
-  return { history: [], pending: {}, lastAlertAt: {}, retired: false };
+  return { history: [], pending: {}, lastAlertAt: {}, retired: false, peak: null };
 }
 
 const pct = (x) => Math.round(x * 100);
@@ -28,7 +29,7 @@ function cooled(state, kind, ts, cfg) {
 
 export function evaluatePool(prev, snap, cfg = DEFAULTS) {
   if (!snap || prev.retired) return { state: prev, alerts: [] };
-  const state = { history: prev.history.filter((h) => h.ts >= snap.ts - cfg.windowMs), pending: { ...prev.pending }, lastAlertAt: { ...prev.lastAlertAt }, retired: false };
+  const state = { history: prev.history.filter((h) => h.ts >= snap.ts - cfg.windowMs), pending: { ...prev.pending }, lastAlertAt: { ...prev.lastAlertAt }, retired: false, peak: prev.peak || null };
   const alerts = [];
 
   // Liquidity: compare the quote-token balance (not USD) to the best balance in the window,
@@ -64,6 +65,29 @@ export function evaluatePool(prev, snap, cfg = DEFAULTS) {
       title: drop >= 0.95 ? "Liquidity was pulled" : "Liquidity is leaving",
       body: drop >= 0.95 ? "About " + pct(drop) + "% of this pool's liquidity is gone. If you still hold it, selling may not be possible." : "Pool liquidity is down " + pct(drop) + "% in the last 15 minutes.",
       data: { pool: snap.pool, dropPct: pct(drop) },
+    });
+  }
+
+  // Since watching began: the 15-minute window cannot see a pool drained slowly (or by steady dev selling), so keep the
+  // peak quote balance for the whole watch and alert once when almost all of it is gone. A fast pull already raised
+  // liquidity_drop and is not repeated here.
+  if (!state.peak || state.peak.quoteMint !== snap.quoteMint || snap.quoteBal > state.peak.quoteBal) {
+    state.peak = { quoteMint: snap.quoteMint, quoteBal: snap.quoteBal, quoteLiqUsd: snap.quoteLiqUsd, ts: snap.ts };
+  }
+  const pk = state.peak;
+  const peakBig = pk.quoteLiqUsd === undefined || pk.quoteLiqUsd === null ? false : pk.quoteLiqUsd >= cfg.minLiqUsd / 2;
+  // A graduating curve empties its pool on purpose: that is a migration, never this alert.
+  const goneNow = peakBig && !snap.graduated && !snap.migratedTo && pk.quoteBal > 0 && snap.quoteBal <= cfg.goneFrac * pk.quoteBal;
+  if (goneNow) state.pending.gone = (state.pending.gone || 0) + 1;
+  else state.pending.gone = 0;
+  if (state.pending.gone >= cfg.confirmTicks && state.lastAlertAt.liquidity_gone === undefined && state.lastAlertAt.liquidity_drop === undefined) {
+    state.lastAlertAt.liquidity_gone = snap.ts;
+    alerts.push({
+      kind: "liquidity_gone",
+      severity: "high",
+      title: "Liquidity is gone",
+      body: "About " + pct(1 - snap.quoteBal / pk.quoteBal) + "% of this pool's liquidity has left since you started watching. If you still hold it, selling may not be possible.",
+      data: { pool: snap.pool, dropPct: pct(1 - snap.quoteBal / pk.quoteBal) },
     });
   }
 

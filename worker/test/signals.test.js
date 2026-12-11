@@ -195,3 +195,42 @@ test("a near-total pull says liquidity was pulled and that selling may not be po
   assert.equal(partial.title, "Liquidity is leaving");
   assert.doesNotMatch(partial.body, /may not be possible/i);
 });
+
+// A pool drained slowly (under 30% per 15 minutes, so the window rule never fires) still ends with an alert once most
+// of the liquidity seen since watching began is gone.
+test("a slow drain past the 15-minute window alerts once when most liquidity since watching is gone", () => {
+  const snaps = [];
+  let bal = 100;
+  for (let t = 0; t <= 240; t++) { snaps.push(snap(t, { quoteBal: bal, quoteLiqUsd: bal * 100 })); bal *= 0.985; }
+  const { alerts } = run(snaps);
+  const gone = alerts.filter((a) => a.kind === "liquidity_gone");
+  assert.equal(alerts.filter((a) => a.kind === "liquidity_drop").length, 0, "the window rule never sees 30% in 15 minutes");
+  assert.equal(gone.length, 1);
+  assert.match(gone[0].title, /gone/);
+  assert.match(gone[0].body, /since you started watching/);
+});
+
+test("the since-watching rule does not fire on a pool that started near empty", () => {
+  const { alerts } = run(Array.from({ length: 40 }, (_, t) => snap(t, { quoteBal: t < 5 ? 1 : 0.01, quoteLiqUsd: t < 5 ? 100 : 1, reserveUsd: 200 })));
+  assert.equal(alerts.filter((a) => a.kind === "liquidity_gone").length, 0);
+});
+
+test("the since-watching rule needs two reads below the line (a one-tick blip does not alert)", () => {
+  const s = Array.from({ length: 10 }, (_, t) => snap(t));
+  s[5] = snap(5, { quoteBal: 2, quoteLiqUsd: 200 });
+  assert.equal(run(s).alerts.filter((a) => a.kind === "liquidity_gone").length, 0);
+});
+
+test("a fast pull alerts as liquidity_drop and is not repeated as liquidity_gone", () => {
+  const s = [snap(0), snap(1), snap(2, { quoteBal: 1, quoteLiqUsd: 100 }), snap(3, { quoteBal: 1, quoteLiqUsd: 100 }), snap(4, { quoteBal: 1, quoteLiqUsd: 100 })];
+  const { alerts } = run(s);
+  assert.equal(alerts.filter((a) => a.kind === "liquidity_drop").length, 1);
+  assert.equal(alerts.filter((a) => a.kind === "liquidity_gone").length, 0);
+});
+
+test("a graduated pool emptying slowly is not reported as liquidity gone", () => {
+  const snaps = [];
+  let bal = 100;
+  for (let t = 0; t <= 240; t++) { snaps.push(snap(t, { quoteBal: bal, quoteLiqUsd: bal * 100, graduated: t > 150 })); bal *= 0.985; }
+  assert.equal(run(snaps).alerts.filter((a) => a.kind === "liquidity_gone").length, 0);
+});
