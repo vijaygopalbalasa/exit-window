@@ -30,7 +30,10 @@ How to read it:
 - The rule was written after seeing log 1 and committed 31 minutes into log 2, so only the 21 log-2 pools first logged after 23:59:38 UTC are a clean test: 14 of 15 pulls flagged (the one miss is a PumpSwap pool that pump.fun graduated). Across all of log 2, the 4 misses are 3 pump.fun launch curves that went to nothing (the line does not cover curves) and that 1 graduated pool.
 - Cost of the warning: in log 2, 28 of 70 pools were flagged, 26 were pulled within the window, 1 drained partly, 1 was untouched; in the clean subset, 15 pools were flagged and 14 were pulled. The window is hours, not days, so this says the rule is accurate on fresh pools, not that every flagged pool will be pulled eventually.
 - The alert is a small lift only: 4 of the 10 partial-drain alerts were false (the pool stayed calm or grew), and 13 of 30 pools that never alerted also lost half their quote balance in some hour. The sample is 10 partial drains from one night. We have not tuned thresholds on it.
-- Not measured: alert delivery latency on a Seeker (emulator pushes arrived within a minute), and any real sale with funds.
+- A real alert on a Seeker: on Dec 11 at 23:22 IST a pool we were watching from a Seeker (Stratum) lost all its quote-side liquidity, and the phone got "Liquidity was pulled" (logged as alert 1 in the Worker's alert_log; shown in the demo video). Delivery latency is not measured beyond that.
+- Pools drained before the watcher's first read cannot alert at all: on Dec 12 the JACK pool showed $27,126 of real liquidity and the withdraw warning when we checked it, and was empty about a minute later, before the first watch read.
+- Since Dec 12 the watcher also alerts once when almost all of the liquidity seen since watching began is gone, which catches slow drains the 15-minute window misses.
+- Not measured: any real sale with funds.
 
 The warning line itself: PumpSwap pools are read on chain and compared with pump.fun's graduation address (wallet-created pool = warning, graduation = note); Meteora DAMM v2 is judged by pool type, since whoever added the liquidity can withdraw it unless they locked it and we cannot see locks; launch curves get a note that no separate liquidity owner exists, which does not say the price is safe; established pools (90 days or older, $250k or more real depth, GT Score 30 or more) are not second-guessed.
 
@@ -64,7 +67,7 @@ Findings that shaped the design: balances and buy/sell volume only come back fro
 ## How Solana Mobile is used
 
 - **Mobile Wallet Adapter** (`@wallet-ui/react-native-kit`) for wallet connect, message signing and the Jupiter sell (the wallet approves; the app never holds keys).
-- **Sign In With Solana** registers a phone for alerts: single-use expiring nonce, Ed25519 verification on the Worker, no funds needed.
+- **Sign In With Solana** registers a phone for alerts: single-use expiring nonce, Ed25519 verification on the Worker, no funds needed. On a Seeker the approval runs through Seed Vault (it signs the sign-in message, not a transaction).
 - **Seeker Genesis Token** holders see a "Seeker verified" chip and get 50 watches and 30-second checks, read onchain on the server.
 - Android share sheet intake, FCM push and a home-screen widget (up to 3 watched tokens, verdict colour and liquidity change, tap a row to open that token); native Android only, no web view.
 
