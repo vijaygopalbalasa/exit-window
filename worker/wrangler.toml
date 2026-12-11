@@ -14,3 +14,6 @@ binding = "DB"
 database_name = "exit-window"
 database_id = "b7bcd449-af8b-4375-b15f-ee7f2f3d91fb"
 migrations_dir = "migrations"
+
+[observability]
+enabled = true

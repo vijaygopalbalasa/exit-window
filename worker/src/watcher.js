@@ -10,6 +10,8 @@ export const MULTI_QUERY = "?include_composition=true&include_volume_breakdown=t
 const slim = (s) => ({ ts: s.ts, quoteMint: s.quoteMint, quoteBal: s.quoteBal, reserveUsd: s.reserveUsd, quoteLiqUsd: s.quoteLiqUsd });
 
 async function notify({ store, push, devices, alert, mint, pool }) {
+  // Every alert the watcher raises is kept (kind, mint, pool, how many phones), so a missed push can be traced later.
+  if (store.logAlert) await store.logAlert({ mint, pool, kind: alert.kind, body: devices.length + " device(s): " + alert.title }).catch(() => {});
   for (const d of devices) {
     const data = { kind: alert.kind, mint, pool, ...Object.fromEntries(Object.entries(alert.data || {}).map(([k, v]) => [k, String(v)])) };
     const r = await push.send(d.fcmToken, { title: alert.title, body: alert.body, data });

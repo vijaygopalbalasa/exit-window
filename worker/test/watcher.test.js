@@ -62,6 +62,31 @@ test("a confirmed liquidity drop pushes once to every device watching the pool",
   assert.equal(push.sent[0].data.mint, MINT);
 });
 
+test("every raised alert is written to the alert log with how many phones it went to", async () => {
+  const store = fakeStore([{ address: "A1", fcmToken: "tokA" }, { address: "A2", fcmToken: "tokB" }]);
+  store.logged = [];
+  store.logAlert = async (a) => { store.logged.push(a); };
+  const push = fakePush();
+  const cg = fakeCg([poolsResponse(100), poolsResponse(100), poolsResponse(55), poolsResponse(54), poolsResponse(54)]);
+  let t = 0;
+  for (let i = 0; i < 5; i++) await tick({ store, cg, push, now: (t += 60_000) });
+  assert.equal(store.logged.length, 1);
+  assert.equal(store.logged[0].kind, "liquidity_drop");
+  assert.equal(store.logged[0].mint, MINT);
+  assert.equal(store.logged[0].pool, POOL);
+  assert.match(store.logged[0].body, /^2 device\(s\): /);
+});
+
+test("a failing alert log never blocks the push", async () => {
+  const store = fakeStore();
+  store.logAlert = async () => { throw new Error("db down"); };
+  const push = fakePush();
+  const cg = fakeCg([poolsResponse(100), poolsResponse(100), poolsResponse(55), poolsResponse(54), poolsResponse(54)]);
+  let t = 0;
+  for (let i = 0; i < 5; i++) await tick({ store, cg, push, now: (t += 60_000) });
+  assert.equal(push.sent.length, 1);
+});
+
 test("a failed CoinGecko read is a gap, not an alert", async () => {
   const store = fakeStore();
   const push = fakePush();
