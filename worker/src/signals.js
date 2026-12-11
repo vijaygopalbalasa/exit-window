@@ -17,7 +17,7 @@ export const DEFAULTS = {
 };
 
 export function newState() {
-  return { history: [], pending: {}, lastAlertAt: {}, retired: false, peak: null };
+  return { history: [], pending: {}, lastAlertAt: {}, retired: false, peaks: {}, pulledReported: false };
 }
 
 const pct = (x) => Math.round(x * 100);
@@ -29,7 +29,7 @@ function cooled(state, kind, ts, cfg) {
 
 export function evaluatePool(prev, snap, cfg = DEFAULTS) {
   if (!snap || prev.retired) return { state: prev, alerts: [] };
-  const state = { history: prev.history.filter((h) => h.ts >= snap.ts - cfg.windowMs), pending: { ...prev.pending }, lastAlertAt: { ...prev.lastAlertAt }, retired: false, peak: prev.peak || null };
+  const state = { history: prev.history.filter((h) => h.ts >= snap.ts - cfg.windowMs), pending: { ...prev.pending }, lastAlertAt: { ...prev.lastAlertAt }, retired: false, peaks: prev.peaks || {}, pulledReported: !!prev.pulledReported };
   const alerts = [];
 
   // Liquidity: compare the quote-token balance (not USD) to the best balance in the window,
@@ -59,6 +59,7 @@ export function evaluatePool(prev, snap, cfg = DEFAULTS) {
   else state.pending.liq = 0;
   if (state.pending.liq >= cfg.confirmTicks && cooled(state, "liquidity_drop", snap.ts, cfg)) {
     state.lastAlertAt.liquidity_drop = snap.ts;
+    if (drop >= 0.95) state.pulledReported = true;
     alerts.push({
       kind: "liquidity_drop",
       severity: "high",
@@ -71,16 +72,24 @@ export function evaluatePool(prev, snap, cfg = DEFAULTS) {
   // Since watching began: the 15-minute window cannot see a pool drained slowly (or by steady dev selling), so keep the
   // peak quote balance for the whole watch and alert once when almost all of it is gone. A fast pull already raised
   // liquidity_drop and is not repeated here.
-  if (!state.peak || state.peak.quoteMint !== snap.quoteMint || snap.quoteBal > state.peak.quoteBal) {
-    state.peak = { quoteMint: snap.quoteMint, quoteBal: snap.quoteBal, quoteLiqUsd: snap.quoteLiqUsd, ts: snap.ts };
+  // One peak per quote token, updated only from complete reads, so a bad or partial read can never lower or erase it.
+  const peaks = { ...(prev.peaks || {}) };
+  const okRead = !!snap.quoteMint && Number.isFinite(snap.quoteBal) && snap.quoteBal >= 0;
+  if (okRead) {
+    const old = peaks[snap.quoteMint];
+    const usd = Number.isFinite(snap.quoteLiqUsd) ? snap.quoteLiqUsd : null;
+    if (!old || snap.quoteBal > old.quoteBal) peaks[snap.quoteMint] = { quoteBal: snap.quoteBal, quoteLiqUsd: usd ?? (old ? old.quoteLiqUsd : null), ts: snap.ts };
+    else if (usd !== null && (old.quoteLiqUsd === null || usd > old.quoteLiqUsd)) peaks[snap.quoteMint] = { ...old, quoteLiqUsd: usd };
   }
-  const pk = state.peak;
-  const peakBig = pk.quoteLiqUsd === undefined || pk.quoteLiqUsd === null ? false : pk.quoteLiqUsd >= cfg.minLiqUsd / 2;
+  state.peaks = peaks;
+  const pk = okRead ? peaks[snap.quoteMint] : null;
+  const peakBig = !!pk && Number.isFinite(pk.quoteLiqUsd) && pk.quoteLiqUsd >= cfg.minLiqUsd / 2;
   // A graduating curve empties its pool on purpose: that is a migration, never this alert.
-  const goneNow = peakBig && !snap.graduated && !snap.migratedTo && pk.quoteBal > 0 && snap.quoteBal <= cfg.goneFrac * pk.quoteBal;
+  const goneNow = okRead && peakBig && !snap.graduated && !snap.migratedTo && pk.quoteBal > 0 && snap.quoteBal <= cfg.goneFrac * pk.quoteBal;
   if (goneNow) state.pending.gone = (state.pending.gone || 0) + 1;
   else state.pending.gone = 0;
-  if (state.pending.gone >= cfg.confirmTicks && state.lastAlertAt.liquidity_gone === undefined && state.lastAlertAt.liquidity_drop === undefined) {
+  // Skipped only when a near-total pull was already reported; a smaller earlier drop does not silence it.
+  if (state.pending.gone >= cfg.confirmTicks && state.lastAlertAt.liquidity_gone === undefined && !state.pulledReported) {
     state.lastAlertAt.liquidity_gone = snap.ts;
     alerts.push({
       kind: "liquidity_gone",

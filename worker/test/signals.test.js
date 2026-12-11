@@ -234,3 +234,19 @@ test("a graduated pool emptying slowly is not reported as liquidity gone", () =>
   for (let t = 0; t <= 240; t++) { snaps.push(snap(t, { quoteBal: bal, quoteLiqUsd: bal * 100, graduated: t > 150 })); bal *= 0.985; }
   assert.equal(run(snaps).alerts.filter((a) => a.kind === "liquidity_gone").length, 0);
 });
+
+test("a partial drop earlier does not silence the later 'liquidity gone' alert", () => {
+  const s = [snap(0), snap(1), snap(2, { quoteBal: 60, quoteLiqUsd: 6000 }), snap(3, { quoteBal: 58, quoteLiqUsd: 5800 })];
+  let bal = 58;
+  for (let t = 4; t <= 300; t++) { s.push(snap(t, { quoteBal: bal, quoteLiqUsd: bal * 100 })); bal *= 0.985; }
+  const { alerts } = run(s);
+  assert.ok(alerts.filter((a) => a.kind === "liquidity_drop").length >= 1);
+  assert.equal(alerts.filter((a) => a.kind === "liquidity_gone").length, 1);
+});
+
+test("a bad read (NaN balance or missing USD) never lowers or erases the peak", () => {
+  const s = [snap(0), snap(1, { quoteBal: NaN }), snap(2, { quoteLiqUsd: undefined }), snap(3, { quoteBal: 2, quoteLiqUsd: 200 }), snap(4, { quoteBal: 2, quoteLiqUsd: 200 })];
+  const { state } = run(s);
+  assert.equal(state.peaks[SOL].quoteBal, 100);
+  assert.equal(state.peaks[SOL].quoteLiqUsd, 10_000);
+});
