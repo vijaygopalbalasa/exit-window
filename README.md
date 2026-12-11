@@ -53,8 +53,8 @@ All data is the CoinGecko onchain API (Pro), called only from our Cloudflare Wor
 | Endpoint | Used for |
 | --- | --- |
 | `/onchain/networks/solana/tokens/{mint}/info` | mint and freeze authority, honeypot flag, GT Score, top 10 holder share |
-| `/onchain/networks/solana/tokens/{mint}/pools` | pool age, liquidity, trades in the last hour |
-| `/onchain/networks/solana/pools/multi/{pools}` with `include_composition` and `include_volume_breakdown` | watcher: quote-token balance, buy and sell volume, bonding-curve graduation |
+| `/onchain/networks/solana/tokens/{mint}/pools` | pool age, reported reserve, trades in the last hour |
+| `/onchain/networks/solana/pools/multi/{pools}` with `include_composition` and `include_volume_breakdown` | verdict: real (quote-token) liquidity in the main pool; watcher: quote-token balance, buy and sell volume, bonding-curve graduation |
 | `/onchain/networks/solana/tokens/{mint}/top_holders` | watcher: top-holder outflow |
 | `/onchain/networks/solana/pools/{pool}/ohlcv/minute` | the 3 hour price line on the card |
 | `/onchain/networks/solana/new_pools` | the "Brand new" example |
