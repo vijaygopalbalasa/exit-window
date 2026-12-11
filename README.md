@@ -48,7 +48,7 @@ The app talks to our own server only. No CoinGecko key is in the app or in this 
 
 ## How CoinGecko API is used
 
-All data is the CoinGecko onchain API (Pro), called only from our Cloudflare Worker, which is also the key proxy and exposes only its own verdict and watch routes.
+All market and token data is the CoinGecko onchain API (Pro), called only from our Cloudflare Worker, which is also the key proxy and exposes only its own verdict and watch routes. One check is not CoinGecko: for a PumpSwap pool, the Worker reads the pool account over Solana RPC (`getAccountInfo`) to see who created it, a pump.fun graduation or an ordinary wallet that can withdraw (`worker/src/lp.js`).
 
 | Endpoint | Used for |
 | --- | --- |
