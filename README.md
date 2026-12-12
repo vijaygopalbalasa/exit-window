@@ -27,6 +27,8 @@ We watched brand-new Solana pools (pump.fun, PumpSwap, Meteora) log-only in two 
 | Partial drains (some liquidity left to sell into) | 11 | 10 | 21 |
 | ...of those, lost at least half again within 60 minutes | not measured | 6 of 10 (median 8 min after the alert; 4, 5, 7, 8, 12, 55) | |
 
+**Extended run, same watcher left running to Dec 12 09:20 UTC** (`LOG2=data/fresh-watch-2-to-dec12.jsonl npm run score`): of 931 pools first logged after the rule was final, 396 were pulled (95% or more of the liquidity gone). The rule would have flagged 350 of those 396 before the pull (88%), and 350 of the 391 pools it flagged were pulled (90%). Of the 46 it missed, 18 were pump.fun bonding-curve pools and 23 were PumpSwap migration pools. In the same run the watcher raised 493 liquidity-drop alerts, and 408 of them fired when 95% or more was already gone.
+
 How to read it:
 - **The before-you-buy warning is the strong result; the alert is the modest one.** Polling once a minute cannot beat a single-transaction pull (50 of 71 alerts fired after the fact), which is why the card warns before you buy instead.
 - The rule was written after seeing log 1 and committed 31 minutes into log 2, so only the 21 log-2 pools first logged after 23:59:38 UTC are a clean test: 14 of 15 pulls flagged (the one miss is a PumpSwap pool that pump.fun graduated). Across all of log 2, the 4 misses are 3 pump.fun launch curves that went to nothing (the line does not cover curves) and that 1 graduated pool.

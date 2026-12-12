@@ -3,7 +3,8 @@
 // Usage: npm run score
 import { execFileSync } from "node:child_process";
 const run = (script, file) => JSON.parse(execFileSync("node", ["scripts/" + script, file], { encoding: "utf8", maxBuffer: 1e8 }));
-const files = ["data/fresh-watch-1.jsonl", "data/fresh-watch-2.jsonl"];
+// LOG2 swaps in a longer snapshot of the second run, e.g. LOG2=data/fresh-watch-2-to-dec12.jsonl npm run score.
+const files = ["data/fresh-watch-1.jsonl", process.env.LOG2 || "data/fresh-watch-2.jsonl"];
 const CUTOFF = "2026-12-08T23:59:38Z"; // commit time of the final withdraw-rule change (2f4f5d7)
 const v = files.map((f, i) => (i === 1 ? JSON.parse(execFileSync("node", ["scripts/score-vanish.mjs", f, CUTOFF], { encoding: "utf8", maxBuffer: 1e8 })) : run("score-vanish.mjs", f)));
 const f2 = run("score-followup.mjs", files[1]);
