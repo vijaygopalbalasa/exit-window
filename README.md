@@ -2,6 +2,8 @@
 
 Seeker Mobile Apps track, Long Tail hackathon.
 
+Demo video (2:22, recorded on a Solana Seeker): https://youtu.be/TPYnSfOb6No
+
 Share any Solana token to Exit Window and get a plain-words verdict in about five seconds, before you buy: can more be minted, can wallets be frozen, how much real money is in the pool, **and whether the person who added the liquidity can pull it out in one transaction**. Watch a token and your phone gets a push alert; tapping it opens the same card, and a Sell button appears if your wallet holds the token.
 
 ![Share sheet to verdict](docs/screens/share-sheet.gif)
